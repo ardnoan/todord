@@ -29,7 +29,7 @@ function shiftDate(dateKey: string, amount: number): string {
 }
 
 function timeKey(value: string): string {
-  return value.slice(0, 5);
+  return value.slice(0, 8).padEnd(8, ":00");
 }
 
 export function isHabitScheduled(habit: Habit, dateKey: string): boolean {

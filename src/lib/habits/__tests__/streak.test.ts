@@ -103,6 +103,14 @@ describe("habit day status", () => {
         "2026-03-02"
       )
     ).toBe("missed");
+    expect(
+      getHabitDayStatus(
+        habit,
+        makeLog("2026-03-01", { time_of_day: "07:00:01" }),
+        "2026-03-01",
+        "2026-03-02"
+      )
+    ).toBe("missed");
   });
 
   it("does not count dates before the habit start date", () => {
