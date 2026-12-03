@@ -20,6 +20,7 @@ import {
   Clock3,
   Cloud,
   Folder,
+  FolderKanban,
   Layers,
   LockKeyhole,
   LogOut,
@@ -53,10 +54,18 @@ import { LogoutConfirmModal } from "./components/LogoutConfirmModal";
 import { EmailVerificationView } from "./components/EmailVerificationView";
 import { DashboardView } from "./components/DashboardView";
 import { ErrorBoundary } from "./components/ErrorBoundary";
+import { useHabits } from "./hooks/useHabits";
+import { useProjects } from "./hooks/useProjects";
+import type { Project } from "./lib/projects/types";
 
 const FinanceView = lazy(() =>
   import("./components/finance/FinanceView").then((m) => ({
     default: m.FinanceView,
+  }))
+);
+const ProjectsView = lazy(() =>
+  import("./components/projects/ProjectsView").then((m) => ({
+    default: m.ProjectsView,
   }))
 );
 const AdminParametersView = lazy(() =>
@@ -126,6 +135,8 @@ function parseTask(row: TaskRow): Task {
     completed: row.completed,
     subtasks: parseSubtasks(row.subtasks),
     createdAt: Date.parse(row.created_at),
+    completedAt: row.completed_at ? Date.parse(row.completed_at) : undefined,
+    projectId: row.project_id ?? undefined,
   };
 }
 
@@ -391,6 +402,7 @@ function AuthScreen() {
 function TaskDialog({
   task,
   taskCategories,
+  projects,
   lockedCategory,
   onClose,
   onSave,
@@ -398,6 +410,7 @@ function TaskDialog({
 }: {
   task: Task | null;
   taskCategories: string[];
+  projects: Project[];
   lockedCategory?: string | null;
   onClose: () => void;
   onSave: (draft: TaskDraft) => Promise<void>;
@@ -407,6 +420,12 @@ function TaskDialog({
   useDialogA11y(true, onClose, modalRef);
   const availableCategories =
     taskCategories.length > 0 ? taskCategories : categories;
+  const selectableProjects = projects.filter(
+    (project) => project.status === "active" || project.status === "paused"
+  );
+  const currentProject = task?.projectId
+    ? projects.find((project) => project.id === task.projectId)
+    : undefined;
   const [draft, setDraft] = useState<TaskDraft>(
     task
       ? {
@@ -417,10 +436,12 @@ function TaskDialog({
           priority: task.priority,
           completed: task.completed,
           subtasks: task.subtasks,
+          projectId: task.projectId ?? "",
           color: task.color,
         }
       : {
           ...emptyDraft,
+          projectId: "",
           category:
             lockedCategory || availableCategories[0] || emptyDraft.category,
         }
@@ -580,6 +601,31 @@ function TaskDialog({
             </select>
           </div>
         </div>
+        <label className="field-label" htmlFor="task-project">
+          Proyek <span>OPSIONAL</span>
+        </label>
+        <select
+          id="task-project"
+          value={draft.projectId ?? ""}
+          onChange={(event) =>
+            setDraft({ ...draft, projectId: event.target.value })
+          }
+        >
+          <option value="">Tanpa proyek</option>
+          {selectableProjects.map((project) => (
+            <option key={project.id} value={project.id}>
+              {project.name}
+            </option>
+          ))}
+          {currentProject &&
+            !selectableProjects.some(
+              (project) => project.id === currentProject.id
+            ) && (
+              <option value={currentProject.id} disabled>
+                {currentProject.name} (tidak aktif)
+              </option>
+            )}
+        </select>
         <label className="field-label" htmlFor="task-priority">
           Prioritas
         </label>
@@ -775,6 +821,8 @@ function App() {
   // Controlled Category Tab Filter on DashboardView
   const [dashboardCategoryFilter, setDashboardCategoryFilter] =
     useState<string>("all");
+  const [dashboardProjectFilter, setDashboardProjectFilter] =
+    useState<string>("all");
 
   // Persistent Custom Task Ordering (synced per-user via user_preferences)
   const [taskOrderState, setTaskOrderState] = useState<{
@@ -897,13 +945,14 @@ function App() {
 
   // Workspace Switcher & Admin Parameter Values
   const [activeWorkspace, setActiveWorkspace] = useState<
-    "tasks" | "finance" | "habits" | "admin"
+    "tasks" | "finance" | "habits" | "projects" | "admin"
   >(() => {
     try {
       const saved = localStorage.getItem("ruang.activeWorkspace.v1");
       if (
         saved === "finance" ||
         saved === "habits" ||
+        saved === "projects" ||
         saved === "admin" ||
         saved === "tasks"
       ) {
@@ -925,6 +974,10 @@ function App() {
 
   const { parameters, updateParameters, resetParameters } =
     useAppParameters(user);
+  const habitData = useHabits(
+    parameters.enableHabitModule ? user?.id : undefined
+  );
+  const projectData = useProjects(user?.id);
 
   useEffect(() => {
     return () => {
@@ -1096,6 +1149,7 @@ function App() {
       priority: draft.priority,
       completed: draft.completed,
       subtasks: draft.subtasks,
+      project_id: draft.projectId || null,
     };
     try {
       if (task) {
@@ -1136,7 +1190,13 @@ function App() {
     // Optimistic update
     setTasks((prev) =>
       prev.map((t) =>
-        t.id === task.id ? { ...t, completed: nextCompleted } : t
+        t.id === task.id
+          ? {
+              ...t,
+              completed: nextCompleted,
+              completedAt: nextCompleted ? Date.now() : undefined,
+            }
+          : t
       )
     );
     try {
@@ -1207,6 +1267,7 @@ function App() {
         priority: taskToRestore.priority,
         completed: taskToRestore.completed,
         subtasks: taskToRestore.subtasks,
+        projectId: taskToRestore.projectId,
         color: taskToRestore.color,
       });
     } catch {
@@ -1310,6 +1371,14 @@ function App() {
                   <span>Kebiasaan</span>
                 </button>
               )}
+              <button
+                type="button"
+                className={`workspace-switch-btn ${activeWorkspace === "projects" ? "active" : ""}`}
+                onClick={() => setActiveWorkspace("projects")}
+              >
+                <FolderKanban size={14} />
+                <span>Proyek</span>
+              </button>
               {isAdmin && (
                 <button
                   type="button"
@@ -1590,7 +1659,25 @@ function App() {
                   <WorkspaceSkeleton label="Memuat modul Kebiasaan..." />
                 }
               >
-                <HabitView userId={user.id} userName={greetingName} />
+                <HabitView
+                  userName={greetingName}
+                  habitData={habitData}
+                />
+              </Suspense>
+            </ErrorBoundary>
+          ) : activeWorkspace === "projects" ? (
+            <ErrorBoundary title="Gagal memuat modul Proyek">
+              <Suspense fallback={<WorkspaceSkeleton label="Memuat proyek..." />}>
+                <ProjectsView
+                  projects={projectData.projects}
+                  tasks={tasks}
+                  loading={projectData.loading}
+                  error={projectData.error}
+                  onCreateProject={projectData.createProject}
+                  onUpdateProject={projectData.updateProject}
+                  onDeleteProject={projectData.removeProject}
+                  onRefresh={projectData.refresh}
+                />
               </Suspense>
             </ErrorBoundary>
           ) : activeWorkspace === "finance" &&
@@ -1643,6 +1730,14 @@ function App() {
                 onOpenTaskDetail={(task) => setDialogTask(task)}
                 onToggleTask={toggleTask}
                 onMoveTask={moveTaskOrder}
+                projects={projectData.projects}
+                projectFilter={dashboardProjectFilter}
+                onProjectFilterChange={setDashboardProjectFilter}
+                habits={habitData.habits}
+                habitLogs={habitData.logs}
+                habitsLoading={habitData.loading}
+                habitsEnabled={parameters.enableHabitModule}
+                onOpenHabits={() => setActiveWorkspace("habits")}
               />
             </ErrorBoundary>
           )}
@@ -1673,6 +1768,8 @@ function App() {
               ? "Catat Transaksi"
               : activeWorkspace === "habits"
                 ? "Catat Kebiasaan"
+                  : activeWorkspace === "projects"
+                    ? "Tambah Proyek"
               : "Tambah Tugas Baru"
           }
           onClick={() => {
@@ -1680,6 +1777,8 @@ function App() {
               window.dispatchEvent(new CustomEvent("ruang:finance-new-tx"));
             } else if (activeWorkspace === "habits") {
               window.dispatchEvent(new CustomEvent("ruang:habit-new"));
+            } else if (activeWorkspace === "projects") {
+              window.dispatchEvent(new CustomEvent("ruang:project-new"));
             } else {
               setDialogTask(null);
             }
@@ -1694,6 +1793,7 @@ function App() {
         <TaskDialog
           task={dialogTask}
           taskCategories={parameters.taskCategories}
+          projects={projectData.projects}
           lockedCategory={
             activeWorkspace === "tasks" && dashboardCategoryFilter !== "all"
               ? dashboardCategoryFilter

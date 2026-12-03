@@ -41,11 +41,13 @@ export type Task = {
   completed: boolean;
   subtasks: Subtask[];
   createdAt: number;
+  completedAt?: number;
+  projectId?: string;
   color?: NoteColor;
   pinned?: boolean;
 };
 
-export type TaskDraft = Omit<Task, "id" | "createdAt">;
+export type TaskDraft = Omit<Task, "id" | "createdAt" | "completedAt">;
 
 export type View = "dashboard" | "today" | "upcoming" | "inbox" | "completed";
 
@@ -82,6 +84,8 @@ export type Database = {
           completed: boolean;
           subtasks: Json;
           created_at: string;
+          completed_at: string | null;
+          project_id: string | null;
         };
         Insert: {
           id?: string;
@@ -94,6 +98,8 @@ export type Database = {
           completed?: boolean;
           subtasks?: Json;
           created_at?: string;
+          completed_at?: string | null;
+          project_id?: string | null;
         };
         Update: {
           id?: string;
@@ -106,6 +112,52 @@ export type Database = {
           completed?: boolean;
           subtasks?: Json;
           created_at?: string;
+          completed_at?: string | null;
+          project_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "tasks_user_project_id_fkey";
+            columns: ["user_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["user_id", "id"];
+          },
+        ];
+      };
+      projects: {
+        Row: {
+          id: string;
+          user_id: string;
+          name: string;
+          description: string;
+          status: "active" | "paused" | "done" | "archived";
+          target_date: string | null;
+          color: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string;
+          name: string;
+          description?: string;
+          status?: "active" | "paused" | "done" | "archived";
+          target_date?: string | null;
+          color?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          name?: string;
+          description?: string;
+          status?: "active" | "paused" | "done" | "archived";
+          target_date?: string | null;
+          color?: string | null;
+          created_at?: string;
+          updated_at?: string;
         };
         Relationships: [];
       };

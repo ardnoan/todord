@@ -5525,6 +5525,365 @@ select:focus-visible {
   font-weight: 600;
 }
 
+.heatmap-mode-toggle {
+  display: inline-flex;
+  align-self: flex-start;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  background: var(--surface-subtle);
+}
+
+.heatmap-mode-toggle button {
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  font: 600 10px "Manrope", sans-serif;
+  cursor: pointer;
+}
+
+.heatmap-mode-toggle button.active {
+  background: var(--surface-bg);
+  color: var(--brand-primary);
+  box-shadow: var(--card-shadow);
+}
+
+.project-filter-bar {
+  margin-top: 10px;
+}
+
+.habit-summary-card {
+  margin-top: clamp(14px, 1.6vw, 24px);
+}
+
+.habit-summary-empty {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.habit-summary-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 28px;
+}
+
+.habit-summary-stats > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.habit-summary-stats strong {
+  color: var(--text-primary);
+  font: 800 20px "Manrope", sans-serif;
+}
+
+.habit-summary-stats span {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.habit-summary-link {
+  align-self: flex-start;
+}
+
+.projects-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: min(100%, 1240px);
+  margin: 0 auto;
+  padding: clamp(14px, 2vw, 28px);
+}
+
+.projects-page-header,
+.projects-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.projects-page-header h1 {
+  margin: 8px 0 4px;
+  color: var(--text-primary);
+  font: 800 clamp(22px, 3vw, 32px) "Manrope", sans-serif;
+}
+
+.projects-page-header p,
+.projects-section-heading p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.projects-year-panel,
+.projects-list-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: clamp(14px, 1.8vw, 22px);
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  background: var(--surface-bg);
+  box-shadow: var(--card-shadow);
+}
+
+.projects-section-heading h2 {
+  margin: 0 0 4px;
+  color: var(--text-primary);
+  font: 750 17px "Manrope", sans-serif;
+}
+
+.projects-year-select {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 9px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  color: var(--text-secondary);
+}
+
+.projects-year-select select {
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font: 600 12px "Manrope", sans-serif;
+}
+
+.projects-month-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.projects-month-slot {
+  min-width: 0;
+  min-height: 82px;
+  padding: 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  background: var(--surface-subtle);
+}
+
+.projects-month-slot-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.projects-month-slot-heading h3 {
+  overflow: hidden;
+  margin: 0;
+  color: var(--text-secondary);
+  font: 700 11px "Manrope", sans-serif;
+  text-overflow: ellipsis;
+  text-transform: capitalize;
+}
+
+.projects-month-slot-heading button,
+.project-card-actions button {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid var(--border-color);
+  border-radius: 7px;
+  background: var(--surface-bg);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.projects-month-empty {
+  margin-top: 10px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font: 500 10px "Manrope", sans-serif;
+  cursor: pointer;
+}
+
+.projects-month-item {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  margin-top: 8px;
+  padding: 5px 6px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  background: var(--surface-bg);
+  color: var(--brand-primary);
+  font: 650 10px "Manrope", sans-serif;
+  text-align: left;
+  cursor: pointer;
+}
+
+.projects-month-item span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.projects-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 245px), 1fr));
+  gap: 12px;
+}
+
+.project-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 10px;
+  padding: 15px;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--surface-bg);
+}
+
+.project-card-top,
+.project-card-actions,
+.project-target,
+.project-progress-label {
+  display: flex;
+  align-items: center;
+}
+
+.project-card-top,
+.project-progress-label {
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.project-card-actions {
+  gap: 5px;
+}
+
+.project-card h3 {
+  overflow-wrap: anywhere;
+  margin: 0;
+  color: var(--text-primary);
+  font: 750 16px "Manrope", sans-serif;
+}
+
+.project-card > p {
+  margin: -4px 0 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+  white-space: pre-wrap;
+}
+
+.project-status {
+  padding: 4px 8px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  color: var(--text-secondary);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.project-target {
+  gap: 5px;
+  color: var(--text-muted);
+  font-size: 11px;
+  text-transform: capitalize;
+}
+
+.project-progress-label {
+  color: var(--text-secondary);
+  font-size: 10px;
+}
+
+.project-progress-label strong {
+  color: var(--text-primary);
+}
+
+.project-progress-track {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+}
+
+.project-progress-track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--brand-primary);
+  transition: width 0.2s ease;
+}
+
+.projects-empty-state {
+  display: flex;
+  min-height: 150px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 18px;
+  border: 1px dashed var(--border-color);
+  border-radius: 12px;
+  color: var(--text-muted);
+  text-align: center;
+  font-size: 12px;
+}
+
+.projects-empty-state strong {
+  color: var(--text-primary);
+  font: 700 14px "Manrope", sans-serif;
+}
+
+.projects-error button {
+  margin-left: 12px;
+  border: 0;
+  background: transparent;
+  color: var(--brand-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
+@media (max-width: 700px) {
+  .projects-page {
+    padding: 12px;
+  }
+
+  .projects-month-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .projects-page-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .workspace-switcher {
+    justify-content: flex-start;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  .workspace-switcher::-webkit-scrollbar {
+    display: none;
+  }
+
+  .workspace-switch-btn {
+    flex: 0 0 68px;
+  }
+}
+
 .finance-shell {
   display: flex;
   flex-direction: column;

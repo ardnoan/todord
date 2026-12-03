@@ -24,11 +24,11 @@ import type {
   HabitKind,
   HabitLog,
 } from "../../lib/habits/types";
-import { useHabits } from "../../hooks/useHabits";
+import type { useHabits } from "../../hooks/useHabits";
 
 type HabitViewProps = {
-  userId: string;
   userName: string;
+  habitData: ReturnType<typeof useHabits>;
 };
 
 type HabitTemplate = {
@@ -117,7 +117,7 @@ function getHeatmapLevel(
   return 0;
 }
 
-export function HabitView({ userId, userName }: HabitViewProps) {
+export function HabitView({ userName, habitData }: HabitViewProps) {
   const isMobile = useIsMobile();
   const {
     habits,
@@ -130,7 +130,7 @@ export function HabitView({ userId, userName }: HabitViewProps) {
     archiveHabit,
     saveLog,
     removeLog,
-  } = useHabits(userId);
+  } = habitData;
   const today = getLocalDateString();
   const [showArchived, setShowArchived] = useState(false);
   const [habitDialog, setHabitDialog] = useState<
