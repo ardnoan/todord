@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Clock3,
   Folder,
+  FolderKanban,
   ArrowRight,
   ArrowUp,
   ArrowDown,
@@ -28,6 +29,15 @@ import {
 } from "lucide-react";
 import type { LayoutMode, StickyNote as StickyNoteType, Task } from "../types";
 import { getLocalDateString } from "../lib/date";
+import {
+  buildActivityMap,
+  getActivityStreak,
+  getLevel,
+  type ActivityMode,
+} from "../lib/activity";
+import { getHabitDayStatus, getHabitStats } from "../lib/habits/streak";
+import type { Habit, HabitLog } from "../lib/habits/types";
+import type { Project } from "../lib/projects/types";
 import { useIsMobile } from "../hooks/useIsMobile";
 
 interface DashboardViewProps {
@@ -53,6 +63,14 @@ interface DashboardViewProps {
     direction: "up" | "down",
     visibleIds: string[]
   ) => void;
+  projects: Project[];
+  projectFilter: string;
+  onProjectFilterChange: (projectId: string) => void;
+  habits: Habit[];
+  habitLogs: HabitLog[];
+  habitsLoading: boolean;
+  habitsEnabled: boolean;
+  onOpenHabits: () => void;
 }
 
 const CATEGORY_COLOR_CYCLE = ["blue", "purple", "amber"] as const;
@@ -94,11 +112,26 @@ export function DashboardView({
   onOpenTaskDetail,
   onToggleTask,
   onMoveTask,
+  projects,
+  projectFilter,
+  onProjectFilterChange,
+  habits,
+  habitLogs,
+  habitsLoading,
+  habitsEnabled,
+  onOpenHabits,
 }: DashboardViewProps) {
+  const projectFilteredTasks = useMemo(
+    () =>
+      projectFilter === "all"
+        ? tasks
+        : tasks.filter((task) => task.projectId === projectFilter),
+    [projectFilter, tasks]
+  );
   // Pure task progress: Sticky notes are pure notes and do NOT count towards completion progress
-  const totalTasks = tasks.length;
-  const completedTasks = tasks.filter((t) => t.completed).length;
-  const activeTasks = tasks.filter((t) => !t.completed);
+  const totalTasks = projectFilteredTasks.length;
+  const completedTasks = projectFilteredTasks.filter((t) => t.completed).length;
+  const activeTasks = projectFilteredTasks.filter((t) => !t.completed);
   const completionRate =
     totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
 
@@ -113,12 +146,14 @@ export function DashboardView({
   const currentTotalTasks =
     categoryFilter === "all"
       ? totalTasks
-      : tasks.filter((t) => t.category === categoryFilter).length;
+      : projectFilteredTasks.filter((t) => t.category === categoryFilter).length;
 
   const currentCompletedTasks =
     categoryFilter === "all"
       ? completedTasks
-      : tasks.filter((t) => t.completed && t.category === categoryFilter)
+      : projectFilteredTasks.filter(
+          (t) => t.completed && t.category === categoryFilter
+        )
           .length;
 
   const currentActiveTasks =
@@ -147,9 +182,12 @@ export function DashboardView({
   }, [displayActiveTasks, todayStr]);
 
   const displayCompletedTasks = useMemo(() => {
-    if (categoryFilter === "all") return tasks.filter((t) => t.completed);
-    return tasks.filter((t) => t.completed && t.category === categoryFilter);
-  }, [tasks, categoryFilter]);
+    if (categoryFilter === "all")
+      return projectFilteredTasks.filter((t) => t.completed);
+    return projectFilteredTasks.filter(
+      (t) => t.completed && t.category === categoryFilter
+    );
+  }, [projectFilteredTasks, categoryFilter]);
 
   const displayHighPriority = useMemo(() => {
     return displayActiveTasks.filter((t) => t.priority === "high");
@@ -171,12 +209,15 @@ export function DashboardView({
         highPriority: activeTasks.filter(
           (t) => t.category === catName && t.priority === "high"
         ).length,
-        completed: tasks.filter((t) => t.category === catName && t.completed)
+        completed: projectFilteredTasks.filter(
+          (t) => t.category === catName && t.completed
+        )
           .length,
-        total: tasks.filter((t) => t.category === catName).length,
+        total: projectFilteredTasks.filter((t) => t.category === catName)
+          .length,
       };
     });
-  }, [taskCategories, tasks, activeTasks, todayStr]);
+  }, [taskCategories, projectFilteredTasks, activeTasks, todayStr]);
 
   // ─── Calendar Widget State ───
   const [calMonth, setCalMonth] = useState(() => new Date());
@@ -195,7 +236,7 @@ export function DashboardView({
     // Build task count map for this month
     const taskCountMap: Record<string, { total: number; completed: number }> =
       {};
-    tasks.forEach((t) => {
+    projectFilteredTasks.forEach((t) => {
       if (!t.dueDate) return;
       const [ty, tm] = t.dueDate.split("-").map(Number);
       if (ty === year && tm === month + 1) {
@@ -227,7 +268,7 @@ export function DashboardView({
       });
     }
     return cells;
-  }, [calMonth, tasks, todayStr]);
+  }, [calMonth, projectFilteredTasks, todayStr]);
 
   const calMonthLabel = calMonth.toLocaleDateString("id-ID", {
     month: "long",
@@ -240,6 +281,7 @@ export function DashboardView({
     setCalMonth((m) => new Date(m.getFullYear(), m.getMonth() + 1, 1));
 
   // ─── Activity Heatmap Data ───
+  const [activityMode, setActivityMode] = useState<ActivityMode>("all");
   const heatmapData = useMemo(() => {
     const WEEKS = isMobile ? 10 : 16;
     const totalDays = WEEKS * 7;
@@ -257,57 +299,45 @@ export function DashboardView({
     const startDate = new Date(endDate);
     startDate.setDate(startDate.getDate() - totalDays + 1);
 
-    // Build activity map: count completed tasks per day
-    const activityMap: Record<string, number> = {};
-    tasks.forEach((t) => {
-      if (t.completed && t.dueDate) {
-        activityMap[t.dueDate] = (activityMap[t.dueDate] || 0) + 1;
-      }
-      // Also count task creation
-      if (t.createdAt) {
-        const createdDate = new Date(t.createdAt);
-        const ck = `${createdDate.getFullYear()}-${String(createdDate.getMonth() + 1).padStart(2, "0")}-${String(createdDate.getDate()).padStart(2, "0")}`;
-        activityMap[ck] = (activityMap[ck] || 0) + 0.5;
-      }
+    const activityMap = buildActivityMap({
+      tasks: projectFilteredTasks,
+      habitLogs,
+      habits,
+      mode: activityMode,
     });
 
     // Generate cells: columns = weeks, rows = days (Sun=0 to Sat=6)
     const cells: Array<{
       dateKey: string;
       count: number;
+      tasks: number;
+      habits: number;
+      title: string;
       isToday: boolean;
       col: number;
       row: number;
     }> = [];
-    let maxCount = 0;
 
     for (let i = 0; i < totalDays; i++) {
       const d = new Date(startDate);
       d.setDate(d.getDate() + i);
       const dk = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-      const count = Math.ceil(activityMap[dk] || 0);
-      if (count > maxCount) maxCount = count;
+      const counts = activityMap[dk] ?? { tasks: 0, habits: 0 };
+      const count = counts.tasks + counts.habits;
       const col = Math.floor(i / 7);
       const row = i % 7;
       cells.push({
         dateKey: dk,
         count,
+        tasks: counts.tasks,
+        habits: counts.habits,
+        title: `${d.toLocaleDateString("id-ID", { day: "numeric", month: "short" })}: ${counts.tasks} tugas, ${counts.habits} kebiasaan`,
         isToday: dk === todayStr,
         col,
         row,
       });
     }
-
-    // Compute intensity levels (0-4)
-    const getLevel = (count: number) => {
-      if (count === 0) return 0;
-      if (maxCount <= 1) return count > 0 ? 2 : 0;
-      const ratio = count / maxCount;
-      if (ratio <= 0.25) return 1;
-      if (ratio <= 0.5) return 2;
-      if (ratio <= 0.75) return 3;
-      return 4;
-    };
+    const streak = getActivityStreak(activityMap, todayStr);
 
     // Month labels for the top of the heatmap
     const monthLabels: Array<{ label: string; col: number }> = [];
@@ -324,8 +354,60 @@ export function DashboardView({
       }
     }
 
-    return { cells, getLevel, WEEKS, monthLabels, totalDays };
-  }, [tasks, todayStr, isMobile]);
+    return { cells, WEEKS, monthLabels, totalDays, streak };
+  }, [
+    projectFilteredTasks,
+    habitLogs,
+    habits,
+    activityMode,
+    todayStr,
+    isMobile,
+  ]);
+
+  const habitSummary = useMemo(() => {
+    const activeHabits = habits.filter((habit) => !habit.archived_at);
+    const todayLogs = new Map(
+      habitLogs
+        .filter((log) => log.log_date === todayStr)
+        .map((log) => [log.habit_id, log])
+    );
+    const scheduledHabits = activeHabits.filter((habit) => {
+      const status = getHabitDayStatus(
+        habit,
+        todayLogs.get(habit.id),
+        todayStr,
+        todayStr
+      );
+      return status !== "off" && status !== "before_start";
+    });
+    const completedToday = scheduledHabits.filter((habit) => {
+      const status = getHabitDayStatus(
+        habit,
+        todayLogs.get(habit.id),
+        todayStr,
+        todayStr
+      );
+      return status === "complete" || status === "minimum";
+    }).length;
+    const currentStreak = activeHabits.reduce(
+      (longest, habit) =>
+        Math.max(
+          longest,
+          getHabitStats(
+            habit,
+            habitLogs.filter((log) => log.habit_id === habit.id),
+            todayStr
+          ).currentStreak
+        ),
+      0
+    );
+    return {
+      activeCount: activeHabits.length,
+      scheduledCount: scheduledHabits.length,
+      completedToday,
+      currentStreak,
+    };
+  }, [habits, habitLogs, todayStr]);
 
   const dayLabelsHeatmap = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
 
@@ -473,6 +555,38 @@ export function DashboardView({
             })}
           </div>
         </div>
+
+        {projects.length > 0 && (
+          <div className="metrics-category-bar project-filter-bar">
+            <div className="metrics-category-label">
+              <FolderKanban size={13} />
+              <span>Filter Proyek:</span>
+            </div>
+            <div className="category-pill-group">
+              <button
+                type="button"
+                className={`cat-pill-btn ${projectFilter === "all" ? "active" : ""}`}
+                onClick={() => onProjectFilterChange("all")}
+              >
+                Semua proyek
+              </button>
+              {projects.map((project) => (
+                <button
+                  type="button"
+                  key={project.id}
+                  className={`cat-pill-btn ${projectFilter === project.id ? "active" : ""}`}
+                  onClick={() =>
+                    onProjectFilterChange(
+                      projectFilter === project.id ? "all" : project.id
+                    )
+                  }
+                >
+                  {project.name}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         <div className="dashboard-metrics-grid">
           <button
@@ -866,9 +980,9 @@ export function DashboardView({
                 <h3>Aktivitas & Monitoring</h3>
                 <span
                   className="heatmap-streak-badge"
-                  title="Jumlah tugas yang terselesaikan"
+                  title="Hari beruntun dengan aktivitas"
                 >
-                  <Flame size={11} /> {completedTasks} selesai
+                  <Flame size={11} /> {heatmapData.streak} hari beruntun
                 </span>
               </div>
               <p>Peta intensitas produktivitas 16 minggu terakhir</p>
@@ -890,6 +1004,26 @@ export function DashboardView({
                 <span className="kpi-mini-num">{completionRate}%</span>
                 <span className="kpi-mini-label">Skor</span>
               </div>
+            </div>
+
+            <div className="heatmap-mode-toggle" role="group" aria-label="Filter aktivitas">
+              {(
+                [
+                  ["all", "Semua"],
+                  ["tasks", "Tugas"],
+                  ["habits", "Kebiasaan"],
+                ] as const
+              ).map(([mode, label]) => (
+                <button
+                  type="button"
+                  key={mode}
+                  className={activityMode === mode ? "active" : ""}
+                  aria-pressed={activityMode === mode}
+                  onClick={() => setActivityMode(mode)}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
 
             {/* Month labels row */}
@@ -930,9 +1064,9 @@ export function DashboardView({
                 {heatmapData.cells.map((cell) => (
                   <div
                     key={cell.dateKey}
-                    className={`heatmap-cell heatmap-level-${heatmapData.getLevel(cell.count)}${cell.isToday ? " heatmap-cell-today" : ""}`}
+                    className={`heatmap-cell heatmap-level-${getLevel(cell.count)}${cell.isToday ? " heatmap-cell-today" : ""}`}
                     style={{ gridColumn: cell.col + 1, gridRow: cell.row + 1 }}
-                    title={`${cell.dateKey}: ${cell.count} aktivitas`}
+                    title={cell.title}
                   />
                 ))}
               </div>
@@ -955,6 +1089,48 @@ export function DashboardView({
           </div>
         </section>
       </div>
+
+      {habitsEnabled && (
+        <section className="dashboard-panel-card habit-summary-card">
+          <div className="panel-card-heading">
+            <span className="panel-badge">
+              <Activity size={15} />
+            </span>
+            <div className="panel-card-heading-content">
+              <h3>Kebiasaan hari ini</h3>
+              <p>Progres rutinitas dan konsistensi yang sedang berjalan</p>
+            </div>
+          </div>
+          {habitsLoading && habitSummary.activeCount === 0 ? (
+            <p className="habit-summary-empty">Memuat kebiasaan...</p>
+          ) : habitSummary.activeCount === 0 ? (
+            <p className="habit-summary-empty">
+              Belum ada kebiasaan aktif. Buat kebiasaan pertamamu di ruang
+              Kebiasaan.
+            </p>
+          ) : (
+            <div className="habit-summary-stats">
+              <div>
+                <strong>
+                  {habitSummary.completedToday}/{habitSummary.scheduledCount}
+                </strong>
+                <span>terpenuhi hari ini</span>
+              </div>
+              <div>
+                <strong>{habitSummary.currentStreak}</strong>
+                <span>hari streak terpanjang saat ini</span>
+              </div>
+            </div>
+          )}
+          <button
+            type="button"
+            className="button-quiet habit-summary-link"
+            onClick={onOpenHabits}
+          >
+            Buka Kebiasaan <ArrowRight size={14} />
+          </button>
+        </section>
+      )}
 
       {/* 5. Two Columns: Fokus Hari Ini & Klaster Kategori Berwarna */}
       <div className="dashboard-columns-grid">
