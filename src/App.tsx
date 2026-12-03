@@ -13,6 +13,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   AlertTriangle,
   ArrowRight,
+  Activity,
   Check,
   CheckCheck,
   CheckCircle2,
@@ -61,6 +62,11 @@ const FinanceView = lazy(() =>
 const AdminParametersView = lazy(() =>
   import("./components/AdminParametersView").then((m) => ({
     default: m.AdminParametersView,
+  }))
+);
+const HabitView = lazy(() =>
+  import("./components/habits/HabitView").then((m) => ({
+    default: m.HabitView,
   }))
 );
 
@@ -891,11 +897,16 @@ function App() {
 
   // Workspace Switcher & Admin Parameter Values
   const [activeWorkspace, setActiveWorkspace] = useState<
-    "tasks" | "finance" | "admin"
+    "tasks" | "finance" | "habits" | "admin"
   >(() => {
     try {
       const saved = localStorage.getItem("ruang.activeWorkspace.v1");
-      if (saved === "finance" || saved === "admin" || saved === "tasks") {
+      if (
+        saved === "finance" ||
+        saved === "habits" ||
+        saved === "admin" ||
+        saved === "tasks"
+      ) {
         return saved;
       }
     } catch {
@@ -1289,6 +1300,16 @@ function App() {
                   <span>Keuangan</span>
                 </button>
               )}
+              {parameters.enableHabitModule && (
+                <button
+                  type="button"
+                  className={`workspace-switch-btn ${activeWorkspace === "habits" ? "active" : ""}`}
+                  onClick={() => setActiveWorkspace("habits")}
+                >
+                  <Activity size={14} />
+                  <span>Kebiasaan</span>
+                </button>
+              )}
               {isAdmin && (
                 <button
                   type="button"
@@ -1561,6 +1582,17 @@ function App() {
                 </div>
               )}
             </section>
+          ) : activeWorkspace === "habits" &&
+            parameters.enableHabitModule ? (
+            <ErrorBoundary title="Gagal memuat modul Kebiasaan">
+              <Suspense
+                fallback={
+                  <WorkspaceSkeleton label="Memuat modul Kebiasaan..." />
+                }
+              >
+                <HabitView userId={user.id} userName={greetingName} />
+              </Suspense>
+            </ErrorBoundary>
           ) : activeWorkspace === "finance" &&
             parameters.enableFinanceModule ? (
             <ErrorBoundary title="Gagal memuat modul Keuangan">
@@ -1639,11 +1671,15 @@ function App() {
           aria-label={
             activeWorkspace === "finance"
               ? "Catat Transaksi"
+              : activeWorkspace === "habits"
+                ? "Catat Kebiasaan"
               : "Tambah Tugas Baru"
           }
           onClick={() => {
             if (activeWorkspace === "finance") {
               window.dispatchEvent(new CustomEvent("ruang:finance-new-tx"));
+            } else if (activeWorkspace === "habits") {
+              window.dispatchEvent(new CustomEvent("ruang:habit-new"));
             } else {
               setDialogTask(null);
             }

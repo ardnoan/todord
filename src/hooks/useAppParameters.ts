@@ -24,6 +24,7 @@ export const DEFAULT_APP_PARAMETERS: AppParameterSettings = {
   ],
   defaultFinanceIncomeCategories: ["Gaji", "Bonus", "Freelance", "Investasi"],
   enableFinanceModule: true,
+  enableHabitModule: true,
 };
 
 /**
@@ -68,6 +69,14 @@ function mergeParameters(
     )
       ? parsed.defaultFinanceIncomeCategories
       : DEFAULT_APP_PARAMETERS.defaultFinanceIncomeCategories,
+    enableFinanceModule:
+      typeof parsed.enableFinanceModule === "boolean"
+        ? parsed.enableFinanceModule
+        : DEFAULT_APP_PARAMETERS.enableFinanceModule,
+    enableHabitModule:
+      typeof parsed.enableHabitModule === "boolean"
+        ? parsed.enableHabitModule
+        : DEFAULT_APP_PARAMETERS.enableHabitModule,
   };
 }
 

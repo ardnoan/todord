@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   Archive,
   Check,
@@ -143,6 +143,14 @@ export function HabitView({ userId, userName }: HabitViewProps) {
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState("");
 
+  useEffect(() => {
+    function openNewHabit() {
+      setHabitDialog(null);
+    }
+    window.addEventListener("ruang:habit-new", openNewHabit);
+    return () => window.removeEventListener("ruang:habit-new", openNewHabit);
+  }, []);
+
   const logsByDate = useMemo(
     () => new Map(logs.map((log) => [logKey(log.habit_id, log.log_date), log])),
     [logs]
@@ -201,6 +209,7 @@ export function HabitView({ userId, userName }: HabitViewProps) {
     date: string,
     input: { value: number | null; time_of_day: string | null }
   ) {
+    setBusy(true);
     setActionError("");
     try {
       await saveLog({
@@ -214,10 +223,13 @@ export function HabitView({ userId, userName }: HabitViewProps) {
       setActionError(
         caught instanceof Error ? caught.message : "Gagal mencatat kebiasaan."
       );
+    } finally {
+      setBusy(false);
     }
   }
 
   async function handleRemoveLog(habit: Habit, date: string) {
+    setBusy(true);
     setActionError("");
     try {
       await removeLog(habit.id, date);
@@ -226,6 +238,8 @@ export function HabitView({ userId, userName }: HabitViewProps) {
       setActionError(
         caught instanceof Error ? caught.message : "Gagal menghapus catatan."
       );
+    } finally {
+      setBusy(false);
     }
   }
 

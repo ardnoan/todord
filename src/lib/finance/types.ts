@@ -147,6 +147,7 @@ export interface AppParameterSettings {
   defaultFinanceExpenseCategories: string[];
   defaultFinanceIncomeCategories: string[];
   enableFinanceModule: boolean;
+  enableHabitModule: boolean;
 }
 
 export type CsvTableKey =
