@@ -5,6 +5,9 @@ import type {
   TransactionStatus,
   TransactionType,
 } from "./lib/finance/types";
+import type { Habit, HabitKind, HabitLog } from "./lib/habits/types";
+
+export type { Habit, HabitKind, HabitLog } from "./lib/habits/types";
 
 export type Priority = "low" | "medium" | "high";
 
@@ -54,34 +57,6 @@ export type ThemePreferences = {
   theme: ThemeId;
   layout: LayoutMode;
   showMotto: boolean;
-};
-
-export type HabitKind = "check" | "count" | "time_of_day";
-
-export type Habit = {
-  id: string;
-  user_id: string;
-  name: string;
-  description: string;
-  kind: HabitKind;
-  target_value: number | null;
-  min_value: number | null;
-  target_time: string | null;
-  days_of_week: number[];
-  start_date: string;
-  archived_at: string | null;
-  created_at: string;
-  updated_at: string;
-};
-
-export type HabitLog = {
-  user_id: string;
-  habit_id: string;
-  log_date: string;
-  value: number | null;
-  time_of_day: string | null;
-  created_at: string;
-  updated_at: string;
 };
 
 export type Json =
