@@ -5,6 +5,9 @@ import type {
   TransactionStatus,
   TransactionType,
 } from "./lib/finance/types";
+import type { Habit, HabitKind, HabitLog } from "./lib/habits/types";
+
+export type { Habit, HabitKind, HabitLog } from "./lib/habits/types";
 
 export type Priority = "low" | "medium" | "high";
 
@@ -347,6 +350,62 @@ export type Database = {
           content?: string;
           color?: NoteColor;
           pinned?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      habits: {
+        Row: Habit;
+        Insert: {
+          id?: string;
+          user_id?: string;
+          name: string;
+          description?: string;
+          kind: HabitKind;
+          target_value?: number | null;
+          min_value?: number | null;
+          target_time?: string | null;
+          days_of_week?: number[];
+          start_date?: string;
+          archived_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          name?: string;
+          description?: string;
+          kind?: HabitKind;
+          target_value?: number | null;
+          min_value?: number | null;
+          target_time?: string | null;
+          days_of_week?: number[];
+          start_date?: string;
+          archived_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      habit_logs: {
+        Row: HabitLog;
+        Insert: {
+          user_id?: string;
+          habit_id: string;
+          log_date: string;
+          value?: number | null;
+          time_of_day?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          user_id?: string;
+          habit_id?: string;
+          log_date?: string;
+          value?: number | null;
+          time_of_day?: string | null;
           created_at?: string;
           updated_at?: string;
         };
