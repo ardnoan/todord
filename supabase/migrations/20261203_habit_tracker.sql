@@ -21,6 +21,7 @@ CREATE TABLE IF NOT EXISTS public.habits (
     (kind = 'check' AND target_value IS NULL AND min_value IS NULL AND target_time IS NULL)
     OR (
       kind = 'count'
+      AND target_value IS NOT NULL
       AND target_value > 0
       AND (min_value IS NULL OR (min_value > 0 AND min_value <= target_value))
       AND target_time IS NULL
