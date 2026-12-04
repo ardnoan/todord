@@ -158,6 +158,44 @@ export function HabitView({ userName, habitData }: HabitViewProps) {
   const visibleHabits = habits.filter((habit) =>
     showArchived ? Boolean(habit.archived_at) : !habit.archived_at
   );
+  const todayStatusByHabitId = new Map(
+    visibleHabits.map((habit) => [
+      habit.id,
+      getHabitDayStatus(
+        habit,
+        logsByDate.get(logKey(habit.id, today)),
+        today,
+        today
+      ),
+    ])
+  );
+  const completedHabits = showArchived
+    ? []
+    : visibleHabits.filter((habit) => {
+        const status = todayStatusByHabitId.get(habit.id);
+        return status === "complete" || status === "minimum";
+      });
+  const unscheduledHabits = showArchived
+    ? []
+    : visibleHabits.filter((habit) => {
+        const status = todayStatusByHabitId.get(habit.id);
+        return status === "off" || status === "before_start";
+      });
+  const actionableHabits = showArchived
+    ? []
+    : visibleHabits.filter((habit) => {
+        const status = todayStatusByHabitId.get(habit.id);
+        return (
+          status !== "complete" &&
+          status !== "minimum" &&
+          status !== "off" &&
+          status !== "before_start"
+        );
+      });
+  const scheduledTodayCount = completedHabits.length + actionableHabits.length;
+  const completionPercent = scheduledTodayCount
+    ? Math.round((completedHabits.length / scheduledTodayCount) * 100)
+    : 0;
 
   async function handleSaveHabit(draft: HabitDraft) {
     setBusy(true);
@@ -243,6 +281,32 @@ export function HabitView({ userName, habitData }: HabitViewProps) {
     }
   }
 
+  function renderHabitCards(habitList: Habit[]) {
+    return habitList.map((habit) => (
+      <HabitCard
+        key={habit.id}
+        habit={habit}
+        logs={logsByDate}
+        today={today}
+        showArchived={showArchived}
+        onEdit={() => setHabitDialog(habit)}
+        onArchive={() => void handleArchive(habit)}
+        onQuickLog={(date) => setLogDialog({ habit, date })}
+        onToggleCheck={async (date) => {
+          const existing = logsByDate.get(logKey(habit.id, date));
+          if (existing) {
+            await handleRemoveLog(habit, date);
+          } else {
+            await handleSaveLog(habit, date, {
+              value: null,
+              time_of_day: null,
+            });
+          }
+        }}
+      />
+    ));
+  }
+
   return (
     <section className={`habit-shell${isMobile ? " habit-shell-mobile" : ""}`}>
       <header className="habit-hero">
@@ -293,31 +357,81 @@ export function HabitView({ userName, habitData }: HabitViewProps) {
           <span>Memuat kebiasaan...</span>
         </div>
       ) : visibleHabits.length > 0 ? (
-        <div className="habit-list">
-          {visibleHabits.map((habit) => (
-            <HabitCard
-              key={habit.id}
-              habit={habit}
-              logs={logsByDate}
-              today={today}
-              showArchived={showArchived}
-              onEdit={() => setHabitDialog(habit)}
-              onArchive={() => void handleArchive(habit)}
-              onQuickLog={(date) => setLogDialog({ habit, date })}
-              onToggleCheck={async (date) => {
-                const existing = logsByDate.get(logKey(habit.id, date));
-                if (existing) {
-                  await handleRemoveLog(habit, date);
-                } else {
-                  await handleSaveLog(habit, date, {
-                    value: null,
-                    time_of_day: null,
-                  });
-                }
-              }}
-            />
-          ))}
-        </div>
+        showArchived ? (
+          <div className="habit-list">{renderHabitCards(visibleHabits)}</div>
+        ) : (
+          <>
+            <section className="habit-focus" aria-label="Ringkasan hari ini">
+              <div className="habit-focus-label">
+                <strong>
+                  {completedHabits.length} dari {scheduledTodayCount} selesai
+                </strong>
+                <span>
+                  {actionableHabits.length
+                    ? `${actionableHabits.length} kebiasaan masih menunggu`
+                    : scheduledTodayCount
+                      ? "Semua kebiasaan terjadwal sudah dicatat"
+                      : "Tidak ada jadwal kebiasaan hari ini"}
+                </span>
+              </div>
+              <div
+                className="habit-progress-track"
+                role="progressbar"
+                aria-label="Progress kebiasaan hari ini"
+                aria-valuemin={0}
+                aria-valuemax={scheduledTodayCount || 1}
+                aria-valuenow={completedHabits.length}
+              >
+                <span style={{ width: `${completionPercent}%` }} />
+              </div>
+            </section>
+
+            {actionableHabits.length > 0 ? (
+              <section className="habit-group">
+                <h3 className="habit-group-heading">
+                  Perlu dilakukan <span>{actionableHabits.length}</span>
+                </h3>
+                <div className="habit-list habit-list-focus">
+                  {renderHabitCards(actionableHabits)}
+                </div>
+              </section>
+            ) : (
+              <p className="habit-all-done">
+                Tidak ada kebiasaan yang perlu dilakukan sekarang.
+              </p>
+            )}
+
+            {completedHabits.length > 0 && (
+              <details className="habit-group-disclosure">
+                <summary>
+                  <span>Sudah dilakukan hari ini</span>
+                  <span className="habit-group-summary-meta">
+                    <strong>{completedHabits.length}</strong>
+                    <ChevronDown size={15} />
+                  </span>
+                </summary>
+                <div className="habit-list habit-list-focus">
+                  {renderHabitCards(completedHabits)}
+                </div>
+              </details>
+            )}
+
+            {unscheduledHabits.length > 0 && (
+              <details className="habit-group-disclosure">
+                <summary>
+                  <span>Jeda atau belum dimulai</span>
+                  <span className="habit-group-summary-meta">
+                    <strong>{unscheduledHabits.length}</strong>
+                    <ChevronDown size={15} />
+                  </span>
+                </summary>
+                <div className="habit-list habit-list-focus">
+                  {renderHabitCards(unscheduledHabits)}
+                </div>
+              </details>
+            )}
+          </>
+        )
       ) : showArchived ? (
         <div className="habit-empty">
           <Archive size={22} />
@@ -467,7 +581,9 @@ function HabitCard({
           {todayStatus === "complete" && <Check size={13} />}
           {getStatusLabel(todayStatus)}
         </span>
-        {!showArchived && todayStatus !== "off" && todayStatus !== "before_start" &&
+        {!showArchived &&
+          todayStatus !== "off" &&
+          todayStatus !== "before_start" &&
           (habit.kind === "check" ? (
             <button
               type="button"
@@ -477,7 +593,9 @@ function HabitCard({
               <span className="habit-check-mark">
                 {todayStatus === "complete" && <Check size={14} />}
               </span>
-              {todayStatus === "complete" ? "Selesai hari ini" : "Tandai selesai"}
+              {todayStatus === "complete"
+                ? "Selesai hari ini"
+                : "Tandai selesai"}
             </button>
           ) : (
             <button
@@ -490,101 +608,117 @@ function HabitCard({
           ))}
       </div>
 
-      <div className="habit-stats">
-        <div className="habit-stat">
-          <Flame size={15} />
-          <strong>{stats.currentStreak}</strong>
-          <span>streak</span>
-        </div>
-        <div className="habit-stat">
-          <span className="habit-stat-icon">%</span>
-          <strong>{stats.consistencyRate}%</strong>
-          <span>konsistensi</span>
-        </div>
-        <div className="habit-stat">
-          <span className="habit-stat-icon">↗</span>
-          <strong>{stats.longestStreak}</strong>
-          <span>terpanjang</span>
-        </div>
-      </div>
-
-      <div className="habit-history">
-        <div className="habit-subheading">
-          <h4>7 hari terakhir</h4>
-          <span>Ketuk tanggal untuk mengubah catatan</span>
-        </div>
-        <div className="habit-week-strip">
-          {trendDates.map((date) => {
-            const dateObject = localDate(date);
-            const status = getHabitDayStatus(
-              habit,
-              logs.get(logKey(habit.id, date)),
-              date,
-              today
-            );
-            const isEditable = date <= today && date >= shiftDate(today, -6);
-            return (
-              <button
-                type="button"
-                key={date}
-                className={`habit-day-button habit-day-${status}${date === today ? " is-today" : ""}`}
-                disabled={!isEditable || status === "off" || status === "before_start"}
-                onClick={() => {
-                  if (habit.kind === "check") void onToggleCheck(date);
-                  else onQuickLog(date);
-                }}
-                aria-label={`${formatDay(date)}: ${getStatusLabel(status)}${isEditable ? ", ubah" : ""}`}
-                title={`${formatDay(date)} · ${getStatusLabel(status)}`}
-              >
-                <span>{DAY_LABELS[dateObject.getDay()]}</span>
-                <strong>{dateObject.getDate()}</strong>
-                <i aria-hidden="true" />
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      <details className="habit-heatmap-details">
+      <details className="habit-insights">
         <summary>
-          Riwayat 16 minggu <ChevronDown size={15} />
+          <span>Statistik & riwayat</span>
+          <ChevronDown size={15} />
         </summary>
-        <div className="habit-heatmap-scroll">
-          <div className="habit-heatmap-grid" aria-label="Heatmap kebiasaan 16 minggu">
-            {calendarDates.map((date) => {
-              const status = getHabitDayStatus(
-                habit,
-                logs.get(logKey(habit.id, date)),
-                date,
-                today
-              );
-              return (
-                <button
-                  type="button"
-                  key={date}
-                  className={`heatmap-cell heatmap-level-${getHeatmapLevel(status)}${date === today ? " heatmap-cell-today" : ""}`}
-                  title={`${formatDay(date)} · ${getStatusLabel(status)}`}
-                  aria-label={`${formatDay(date)}: ${getStatusLabel(status)}`}
-                  disabled={
-                    date > today ||
-                    status === "off" ||
-                    status === "before_start"
-                  }
-                  onClick={() => {
-                    if (habit.kind === "check") void onToggleCheck(date);
-                    else onQuickLog(date);
-                  }}
-                />
-              );
-            })}
+        <div className="habit-insights-content">
+          <div className="habit-stats">
+            <div className="habit-stat">
+              <Flame size={15} />
+              <strong>{stats.currentStreak}</strong>
+              <span>streak</span>
+            </div>
+            <div className="habit-stat">
+              <span className="habit-stat-icon">%</span>
+              <strong>{stats.consistencyRate}%</strong>
+              <span>konsistensi</span>
+            </div>
+            <div className="habit-stat">
+              <span className="habit-stat-icon">↗</span>
+              <strong>{stats.longestStreak}</strong>
+              <span>terpanjang</span>
+            </div>
           </div>
-        </div>
-        <div className="habit-heatmap-legend">
-          <span>Belum tercatat</span>
-          <i className="heatmap-cell heatmap-level-0" />
-          <i className="heatmap-cell heatmap-level-2" />
-          <i className="heatmap-cell heatmap-level-4" />
-          <span>Tuntas</span>
+
+          <div className="habit-history">
+            <div className="habit-subheading">
+              <h4>7 hari terakhir</h4>
+              <span>Ketuk tanggal untuk mengubah catatan</span>
+            </div>
+            <div className="habit-week-strip">
+              {trendDates.map((date) => {
+                const dateObject = localDate(date);
+                const status = getHabitDayStatus(
+                  habit,
+                  logs.get(logKey(habit.id, date)),
+                  date,
+                  today
+                );
+                const isEditable =
+                  date <= today && date >= shiftDate(today, -6);
+                return (
+                  <button
+                    type="button"
+                    key={date}
+                    className={`habit-day-button habit-day-${status}${date === today ? " is-today" : ""}`}
+                    disabled={
+                      !isEditable ||
+                      status === "off" ||
+                      status === "before_start"
+                    }
+                    onClick={() => {
+                      if (habit.kind === "check") void onToggleCheck(date);
+                      else onQuickLog(date);
+                    }}
+                    aria-label={`${formatDay(date)}: ${getStatusLabel(status)}${isEditable ? ", ubah" : ""}`}
+                    title={`${formatDay(date)} · ${getStatusLabel(status)}`}
+                  >
+                    <span>{DAY_LABELS[dateObject.getDay()]}</span>
+                    <strong>{dateObject.getDate()}</strong>
+                    <i aria-hidden="true" />
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <details className="habit-heatmap-details">
+            <summary>
+              Riwayat 16 minggu <ChevronDown size={15} />
+            </summary>
+            <div className="habit-heatmap-scroll">
+              <div
+                className="habit-heatmap-grid"
+                aria-label="Heatmap kebiasaan 16 minggu"
+              >
+                {calendarDates.map((date) => {
+                  const status = getHabitDayStatus(
+                    habit,
+                    logs.get(logKey(habit.id, date)),
+                    date,
+                    today
+                  );
+                  return (
+                    <button
+                      type="button"
+                      key={date}
+                      className={`heatmap-cell heatmap-level-${getHeatmapLevel(status)}${date === today ? " heatmap-cell-today" : ""}`}
+                      title={`${formatDay(date)} · ${getStatusLabel(status)}`}
+                      aria-label={`${formatDay(date)}: ${getStatusLabel(status)}`}
+                      disabled={
+                        date > today ||
+                        status === "off" ||
+                        status === "before_start"
+                      }
+                      onClick={() => {
+                        if (habit.kind === "check") void onToggleCheck(date);
+                        else onQuickLog(date);
+                      }}
+                    />
+                  );
+                })}
+              </div>
+            </div>
+            <div className="habit-heatmap-legend">
+              <span>Belum tercatat</span>
+              <i className="heatmap-cell heatmap-level-0" />
+              <i className="heatmap-cell heatmap-level-2" />
+              <i className="heatmap-cell heatmap-level-4" />
+              <span>Tuntas</span>
+            </div>
+          </details>
         </div>
       </details>
     </article>
