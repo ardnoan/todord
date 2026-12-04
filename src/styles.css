@@ -7444,6 +7444,131 @@ select:focus-visible {
   gap: 14px;
 }
 
+.habit-focus {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--surface-bg);
+}
+
+.habit-focus-label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.habit-focus-label strong {
+  color: var(--text-primary);
+  font-size: 13px;
+}
+
+.habit-focus-label span {
+  color: var(--text-muted);
+  font-size: 11px;
+  text-align: right;
+}
+
+.habit-progress-track {
+  height: 7px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+}
+
+.habit-progress-track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--brand-primary);
+  transition: width 0.2s ease;
+}
+
+.habit-group {
+  display: grid;
+  gap: 10px;
+}
+
+.habit-group-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 2px;
+  color: var(--text-primary);
+  font-size: 14px;
+}
+
+.habit-group-heading span,
+.habit-group-disclosure summary strong {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--brand-pale);
+  color: var(--brand-dark);
+  font-size: 11px;
+}
+
+.habit-group-disclosure {
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--surface-bg);
+}
+
+.habit-group-disclosure > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 48px;
+  padding: 10px 14px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+
+.habit-group-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+
+.habit-group-summary-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.habit-group-disclosure[open] .habit-group-summary-meta svg {
+  transform: rotate(180deg);
+}
+
+.habit-group-disclosure[open] > summary {
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.habit-group-disclosure .habit-list {
+  padding: 12px;
+}
+
+.habit-list-focus {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.habit-all-done {
+  margin: 0;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--surface-subtle);
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
 .habit-card {
   min-width: 0;
   padding: 18px;
@@ -7504,7 +7629,11 @@ select:focus-visible {
 
 .habit-status-complete,
 .habit-status-minimum {
-  border-color: color-mix(in srgb, var(--brand-primary) 40%, var(--border-color));
+  border-color: color-mix(
+    in srgb,
+    var(--brand-primary) 40%,
+    var(--border-color)
+  );
   background: var(--brand-pale);
   color: var(--brand-dark);
 }
@@ -7674,6 +7803,37 @@ select:focus-visible {
 
 .habit-heatmap-details[open] summary svg {
   transform: rotate(180deg);
+}
+
+.habit-insights {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.habit-insights > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 32px;
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+
+.habit-insights > summary::-webkit-details-marker {
+  display: none;
+}
+
+.habit-insights[open] > summary svg {
+  transform: rotate(180deg);
+}
+
+.habit-insights-content {
+  padding-top: 2px;
 }
 
 .habit-heatmap-scroll {
@@ -7908,6 +8068,20 @@ select:focus-visible {
     padding: 14px;
   }
 
+  .habit-list-focus {
+    grid-template-columns: 1fr;
+  }
+
+  .habit-focus-label {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .habit-focus-label span {
+    text-align: left;
+  }
+
   .habit-template-grid {
     grid-template-columns: 1fr;
   }
@@ -7921,6 +8095,12 @@ select:focus-visible {
   .habit-modal {
     max-height: 90dvh;
     padding: 16px;
+  }
+}
+
+@media (min-width: 601px) and (max-width: 900px) {
+  .habit-list-focus {
+    grid-template-columns: 1fr;
   }
 }
 
