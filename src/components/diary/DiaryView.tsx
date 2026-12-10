@@ -159,6 +159,7 @@ export function DiaryView({ userId, diaryData }: DiaryViewProps) {
   }
 
   function addQuickNote() {
+    if (diary.activeDate !== today) return;
     const next = appendQuickNote(diary.content, quickNote, new Date());
     if (next !== diary.content) {
       diary.setContent(next);
@@ -251,32 +252,34 @@ export function DiaryView({ userId, diaryData }: DiaryViewProps) {
         </div>
       )}
 
-      <form
-        className="diary-quick-note"
-        onSubmit={(event) => {
-          event.preventDefault();
-          addQuickNote();
-        }}
-      >
-        <label htmlFor="diary-quick-note-input">Catat cepat</label>
-        <div>
-          <input
-            id="diary-quick-note-input"
-            value={quickNote}
-            maxLength={500}
-            disabled={diary.status === "loading"}
-            onChange={(event) => setQuickNote(event.target.value)}
-            placeholder="Tambahkan catatan singkat..."
-            aria-label="Catatan cepat"
-          />
-          <button
-            type="submit"
-            disabled={!quickNote.trim() || diary.status === "loading"}
-          >
-            Tambah
-          </button>
-        </div>
-      </form>
+      {diary.activeDate === today && (
+        <form
+          className="diary-quick-note"
+          onSubmit={(event) => {
+            event.preventDefault();
+            addQuickNote();
+          }}
+        >
+          <label htmlFor="diary-quick-note-input">Catat cepat</label>
+          <div>
+            <input
+              id="diary-quick-note-input"
+              value={quickNote}
+              maxLength={500}
+              disabled={diary.status === "loading"}
+              onChange={(event) => setQuickNote(event.target.value)}
+              placeholder="Tambahkan catatan singkat..."
+              aria-label="Catatan cepat"
+            />
+            <button
+              type="submit"
+              disabled={!quickNote.trim() || diary.status === "loading"}
+            >
+              Tambah
+            </button>
+          </div>
+        </form>
+      )}
 
       <label className="diary-textarea-label" htmlFor="diary-entry-content">
         Isi Diary
