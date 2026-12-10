@@ -24,6 +24,7 @@ import {
   Layers,
   LockKeyhole,
   LogOut,
+  NotebookPen,
   Plus,
   Search,
   ShieldCheck,
@@ -55,8 +56,10 @@ import { EmailVerificationView } from "./components/EmailVerificationView";
 import { DashboardView } from "./components/DashboardView";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { useHabits } from "./hooks/useHabits";
+import { useDiary } from "./hooks/useDiary";
 import { useProjects } from "./hooks/useProjects";
 import type { Project } from "./lib/projects/types";
+import { hasContent } from "./lib/diary";
 
 const FinanceView = lazy(() =>
   import("./components/finance/FinanceView").then((m) => ({
@@ -76,6 +79,11 @@ const AdminParametersView = lazy(() =>
 const HabitView = lazy(() =>
   import("./components/habits/HabitView").then((m) => ({
     default: m.HabitView,
+  }))
+);
+const DiaryView = lazy(() =>
+  import("./components/diary/DiaryView").then((m) => ({
+    default: m.DiaryView,
   }))
 );
 
@@ -945,13 +953,14 @@ function App() {
 
   // Workspace Switcher & Admin Parameter Values
   const [activeWorkspace, setActiveWorkspace] = useState<
-    "tasks" | "finance" | "habits" | "projects" | "admin"
+    "tasks" | "finance" | "habits" | "diary" | "projects" | "admin"
   >(() => {
     try {
       const saved = localStorage.getItem("ruang.activeWorkspace.v1");
       if (
         saved === "finance" ||
         saved === "habits" ||
+        saved === "diary" ||
         saved === "projects" ||
         saved === "admin" ||
         saved === "tasks"
@@ -963,6 +972,7 @@ function App() {
     }
     return "tasks";
   });
+  const workspaceSwitcherRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     try {
@@ -977,7 +987,72 @@ function App() {
   const habitData = useHabits(
     parameters.enableHabitModule ? user?.id : undefined
   );
+  const diaryData = useDiary(
+    parameters.enableDiaryModule ? user?.id : undefined
+  );
+  const {
+    refreshMeta: refreshDiaryMeta,
+    saveNow: saveDiaryNow,
+  } = diaryData;
   const projectData = useProjects(user?.id);
+  const todayDate = getLocalDateString();
+  const diaryDates = useMemo(() => {
+    if (!parameters.enableDiaryModule) return [];
+    const dates = diaryData.entryMeta
+      .filter((entry) => entry.content_length > 0)
+      .map((entry) => entry.entry_date);
+    if (
+      diaryData.activeDate === todayDate &&
+      hasContent(diaryData.content) &&
+      !dates.includes(todayDate)
+    ) {
+      dates.push(todayDate);
+    }
+    return dates;
+  }, [
+    diaryData.activeDate,
+    diaryData.content,
+    diaryData.entryMeta,
+    parameters.enableDiaryModule,
+    todayDate,
+  ]);
+
+  useEffect(() => {
+    if (!user?.id || !parameters.enableDiaryModule) return;
+    void refreshDiaryMeta("1900-01-01", todayDate).catch(() => undefined);
+  }, [
+    parameters.enableDiaryModule,
+    refreshDiaryMeta,
+    todayDate,
+    user?.id,
+  ]);
+
+  useEffect(() => {
+    if (activeWorkspace === "diary" && !parameters.enableDiaryModule) {
+      const timer = window.setTimeout(
+        () => setActiveWorkspace("tasks"),
+        0
+      );
+      return () => window.clearTimeout(timer);
+    }
+  }, [activeWorkspace, parameters.enableDiaryModule]);
+
+  useEffect(() => {
+    void saveDiaryNow();
+  }, [activeWorkspace, saveDiaryNow]);
+
+  useEffect(() => {
+    if (!window.matchMedia("(max-width: 700px)").matches) return;
+    window.requestAnimationFrame(() => {
+      workspaceSwitcherRef.current
+        ?.querySelector<HTMLElement>(".workspace-switch-btn.active")
+        ?.scrollIntoView?.({
+          block: "nearest",
+          inline: "center",
+          behavior: "smooth",
+        });
+    });
+  }, [activeWorkspace]);
 
   useEffect(() => {
     return () => {
@@ -1342,7 +1417,11 @@ function App() {
               </span>
             </div>
 
-            <nav className="workspace-switcher" aria-label="Pilih Dashboard">
+            <nav
+              ref={workspaceSwitcherRef}
+              className="workspace-switcher"
+              aria-label="Pilih Dashboard"
+            >
               <button
                 type="button"
                 className={`workspace-switch-btn ${activeWorkspace === "tasks" ? "active" : ""}`}
@@ -1369,6 +1448,16 @@ function App() {
                 >
                   <Activity size={14} />
                   <span>Kebiasaan</span>
+                </button>
+              )}
+              {parameters.enableDiaryModule && (
+                <button
+                  type="button"
+                  className={`workspace-switch-btn ${activeWorkspace === "diary" ? "active" : ""}`}
+                  onClick={() => setActiveWorkspace("diary")}
+                >
+                  <NotebookPen size={14} />
+                  <span>Diary</span>
                 </button>
               )}
               <button
@@ -1651,23 +1740,29 @@ function App() {
                 </div>
               )}
             </section>
-          ) : activeWorkspace === "habits" &&
-            parameters.enableHabitModule ? (
+          ) : activeWorkspace === "habits" && parameters.enableHabitModule ? (
             <ErrorBoundary title="Gagal memuat modul Kebiasaan">
               <Suspense
                 fallback={
                   <WorkspaceSkeleton label="Memuat modul Kebiasaan..." />
                 }
               >
-                <HabitView
-                  userName={greetingName}
-                  habitData={habitData}
-                />
+                <HabitView userName={greetingName} habitData={habitData} />
+              </Suspense>
+            </ErrorBoundary>
+          ) : activeWorkspace === "diary" && parameters.enableDiaryModule ? (
+            <ErrorBoundary title="Gagal memuat modul Diary">
+              <Suspense
+                fallback={<WorkspaceSkeleton label="Memuat Diary..." />}
+              >
+                <DiaryView userId={user.id} diaryData={diaryData} />
               </Suspense>
             </ErrorBoundary>
           ) : activeWorkspace === "projects" ? (
             <ErrorBoundary title="Gagal memuat modul Proyek">
-              <Suspense fallback={<WorkspaceSkeleton label="Memuat proyek..." />}>
+              <Suspense
+                fallback={<WorkspaceSkeleton label="Memuat proyek..." />}
+              >
                 <ProjectsView
                   projects={projectData.projects}
                   tasks={tasks}
@@ -1738,6 +1833,12 @@ function App() {
                 habitsLoading={habitData.loading}
                 habitsEnabled={parameters.enableHabitModule}
                 onOpenHabits={() => setActiveWorkspace("habits")}
+                diaryDates={diaryDates}
+                diaryTodayHasContent={
+                  parameters.enableDiaryModule && diaryDates.includes(todayDate)
+                }
+                diaryEnabled={parameters.enableDiaryModule}
+                onOpenDiary={() => setActiveWorkspace("diary")}
               />
             </ErrorBoundary>
           )}
@@ -1768,15 +1869,19 @@ function App() {
               ? "Catat Transaksi"
               : activeWorkspace === "habits"
                 ? "Catat Kebiasaan"
+                : activeWorkspace === "diary"
+                  ? "Fokus ke editor Diary"
                   : activeWorkspace === "projects"
                     ? "Tambah Proyek"
-              : "Tambah Tugas Baru"
+                    : "Tambah Tugas Baru"
           }
           onClick={() => {
             if (activeWorkspace === "finance") {
               window.dispatchEvent(new CustomEvent("ruang:finance-new-tx"));
             } else if (activeWorkspace === "habits") {
               window.dispatchEvent(new CustomEvent("ruang:habit-new"));
+            } else if (activeWorkspace === "diary") {
+              window.dispatchEvent(new CustomEvent("ruang:diary-focus"));
             } else if (activeWorkspace === "projects") {
               window.dispatchEvent(new CustomEvent("ruang:project-new"));
             } else {

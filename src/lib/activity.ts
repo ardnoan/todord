@@ -3,11 +3,12 @@ import { getHabitDayStatus } from "./habits/streak";
 import type { Habit, HabitLog } from "./habits/types";
 import type { Task } from "../types";
 
-export type ActivityMode = "all" | "tasks" | "habits";
+export type ActivityMode = "all" | "tasks" | "habits" | "diary";
 
 export type ActivityCount = {
   tasks: number;
   habits: number;
+  diary: number;
 };
 
 export type ActivityMap = Record<string, ActivityCount>;
@@ -16,18 +17,20 @@ export function buildActivityMap({
   tasks,
   habitLogs,
   habits,
+  diaryDates,
   mode,
 }: {
   tasks: Task[];
   habitLogs: HabitLog[];
   habits: Habit[];
+  diaryDates: string[];
   mode: ActivityMode;
 }): ActivityMap {
   const activity: ActivityMap = {};
   const getDay = (dateKey: string) =>
-    (activity[dateKey] ??= { tasks: 0, habits: 0 });
+    (activity[dateKey] ??= { tasks: 0, habits: 0, diary: 0 });
 
-  if (mode !== "habits") {
+  if (mode === "all" || mode === "tasks") {
     for (const task of tasks) {
       if (!task.completed) continue;
       const completedDate =
@@ -39,7 +42,7 @@ export function buildActivityMap({
     }
   }
 
-  if (mode !== "tasks") {
+  if (mode === "all" || mode === "habits") {
     const habitsById = new Map(habits.map((habit) => [habit.id, habit]));
     const today = getLocalDateString();
     for (const log of habitLogs) {
@@ -49,6 +52,12 @@ export function buildActivityMap({
       if (status === "complete" || status === "minimum") {
         getDay(log.log_date).habits += 1;
       }
+    }
+  }
+
+  if (mode === "all" || mode === "diary") {
+    for (const date of new Set(diaryDates)) {
+      if (/^\d{4}-\d{2}-\d{2}$/.test(date)) getDay(date).diary = 1;
     }
   }
 
@@ -75,7 +84,12 @@ function shiftDate(dateKey: string, amount: number): string | null {
 
 export function getActivityStreak(map: ActivityMap, today: string): number {
   let dateKey = today;
-  if ((map[dateKey]?.tasks ?? 0) + (map[dateKey]?.habits ?? 0) === 0) {
+  if (
+    (map[dateKey]?.tasks ?? 0) +
+      (map[dateKey]?.habits ?? 0) +
+      (map[dateKey]?.diary ?? 0) ===
+    0
+  ) {
     const previousDate = shiftDate(dateKey, -1);
     if (!previousDate) return 0;
     dateKey = previousDate;
@@ -84,7 +98,9 @@ export function getActivityStreak(map: ActivityMap, today: string): number {
   let streak = 0;
   while (dateKey) {
     const count =
-      (map[dateKey]?.tasks ?? 0) + (map[dateKey]?.habits ?? 0);
+      (map[dateKey]?.tasks ?? 0) +
+      (map[dateKey]?.habits ?? 0) +
+      (map[dateKey]?.diary ?? 0);
     if (count < 1) break;
     streak += 1;
     const previousDate = shiftDate(dateKey, -1);

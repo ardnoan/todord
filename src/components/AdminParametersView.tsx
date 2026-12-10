@@ -40,6 +40,7 @@ export function AdminParametersView({
     parameters.enableFinanceModule
   );
   const [enableHabit, setEnableHabit] = useState(parameters.enableHabitModule);
+  const [enableDiary, setEnableDiary] = useState(parameters.enableDiaryModule);
   const [savedNotice, setSavedNotice] = useState("");
 
   function handleSave(e: React.FormEvent) {
@@ -71,6 +72,7 @@ export function AdminParametersView({
       ),
       enableFinanceModule: enableFinance,
       enableHabitModule: enableHabit,
+      enableDiaryModule: enableDiary,
     });
     setSavedNotice("Parameter aplikasi berhasil disimpan.");
     setTimeout(() => setSavedNotice(""), 3000);
@@ -89,8 +91,8 @@ export function AdminParametersView({
           <span className="eyebrow">ADMIN · PARAMETER VALUE</span>
           <h1>Pengaturan Parameter Aplikasi</h1>
           <p className="finance-subtitle">
-            Kelola parameter default untuk modul Tugas, Keuangan, dan
-            Kebiasaan. Pengguna biasa hanya melihat workspace yang aktif.
+            Kelola parameter default untuk modul Tugas, Keuangan, Kebiasaan, dan
+            Diary. Pengguna biasa hanya melihat workspace yang aktif.
           </p>
         </div>
         <div className="admin-badge">
@@ -171,6 +173,15 @@ export function AdminParametersView({
               onChange={(e) => setEnableHabit(e.target.checked)}
             />
             <span>Aktifkan workspace Kebiasaan untuk Pengguna</span>
+          </label>
+
+          <label className="finance-field finance-checkbox-field">
+            <input
+              type="checkbox"
+              checked={enableDiary}
+              onChange={(e) => setEnableDiary(e.target.checked)}
+            />
+            <span>Aktifkan workspace Diary untuk Pengguna</span>
           </label>
         </div>
 

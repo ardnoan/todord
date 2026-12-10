@@ -1,11 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Habit, HabitLog } from "../habits/types";
 import type { Task } from "../../types";
-import {
-  buildActivityMap,
-  getActivityStreak,
-  getLevel,
-} from "../activity";
+import { buildActivityMap, getActivityStreak, getLevel } from "../activity";
 
 const habit: Habit = {
   id: "habit-1",
@@ -64,6 +60,7 @@ describe("buildActivityMap", () => {
       tasks: [task({ completedAt, dueDate: "2026-02-28" })],
       habitLogs: [],
       habits: [],
+      diaryDates: [],
       mode: "all",
     });
 
@@ -80,6 +77,7 @@ describe("buildActivityMap", () => {
       ],
       habitLogs: [],
       habits: [],
+      diaryDates: [],
       mode: "all",
     });
 
@@ -107,27 +105,49 @@ describe("buildActivityMap", () => {
       tasks,
       habitLogs: logs,
       habits: [habit, countHabit],
+      diaryDates: [],
       mode: "all",
     });
 
-    expect(all["2026-03-01"]).toEqual({ tasks: 1, habits: 1 });
+    expect(all["2026-03-01"]).toEqual({ tasks: 1, habits: 1, diary: 0 });
     expect(all["2026-03-02"]?.habits).toBe(1);
     expect(
       buildActivityMap({
         tasks,
         habitLogs: logs,
         habits: [habit, countHabit],
+        diaryDates: [],
         mode: "tasks",
       })["2026-03-01"]
-    ).toEqual({ tasks: 1, habits: 0 });
+    ).toEqual({ tasks: 1, habits: 0, diary: 0 });
     expect(
       buildActivityMap({
         tasks,
         habitLogs: logs,
         habits: [habit, countHabit],
+        diaryDates: [],
         mode: "habits",
       })["2026-03-01"]
-    ).toEqual({ tasks: 0, habits: 1 });
+    ).toEqual({ tasks: 0, habits: 1, diary: 0 });
+  });
+
+  it("counts meaningful Diary dates once and supports the Diary-only filter", () => {
+    const inputs = {
+      tasks: [task({ dueDate: "2026-03-01" })],
+      habitLogs: [],
+      habits: [],
+      diaryDates: ["2026-03-01", "2026-03-01", "2026-03-02"],
+    };
+    const all = buildActivityMap({ ...inputs, mode: "all" });
+    expect(all["2026-03-01"]).toEqual({
+      tasks: 1,
+      habits: 0,
+      diary: 1,
+    });
+    expect(all["2026-03-02"]?.diary).toBe(1);
+    expect(
+      buildActivityMap({ ...inputs, mode: "diary" })["2026-03-01"]
+    ).toEqual({ tasks: 0, habits: 0, diary: 1 });
   });
 });
 
@@ -136,9 +156,9 @@ describe("getActivityStreak", () => {
     expect(
       getActivityStreak(
         {
-          "2026-02-27": { tasks: 1, habits: 0 },
-          "2026-02-28": { tasks: 0, habits: 1 },
-          "2026-03-01": { tasks: 1, habits: 0 },
+          "2026-02-27": { tasks: 1, habits: 0, diary: 0 },
+          "2026-02-28": { tasks: 0, habits: 1, diary: 0 },
+          "2026-03-01": { tasks: 1, habits: 0, diary: 0 },
         },
         "2026-03-01"
       )
@@ -149,12 +169,25 @@ describe("getActivityStreak", () => {
     expect(
       getActivityStreak(
         {
-          "2026-02-28": { tasks: 1, habits: 0 },
-          "2026-03-01": { tasks: 0, habits: 0 },
+          "2026-02-28": { tasks: 1, habits: 0, diary: 0 },
+          "2026-03-01": { tasks: 0, habits: 0, diary: 0 },
         },
         "2026-03-01"
       )
     ).toBe(1);
+  });
+
+  it("includes Diary entries in cross-day streaks", () => {
+    expect(
+      getActivityStreak(
+        {
+          "2026-12-30": { tasks: 0, habits: 0, diary: 1 },
+          "2026-12-31": { tasks: 1, habits: 0, diary: 0 },
+          "2027-01-01": { tasks: 0, habits: 0, diary: 1 },
+        },
+        "2027-01-01"
+      )
+    ).toBe(3);
   });
 });
 
