@@ -39,7 +39,8 @@ CREATE TRIGGER trg_diary_entries_updated_at
   BEFORE UPDATE ON public.diary_entries
   FOR EACH ROW EXECUTE FUNCTION public.diary_set_updated_at();
 
-CREATE OR REPLACE FUNCTION public.diary_entry_meta(
+DROP FUNCTION IF EXISTS public.diary_entry_meta(date, date);
+CREATE FUNCTION public.diary_entry_meta(
   p_range_start date,
   p_range_end date
 )
@@ -47,6 +48,7 @@ RETURNS TABLE (
   entry_date date,
   mood smallint,
   content_length integer,
+  word_count integer,
   excerpt text
 )
 LANGUAGE sql
@@ -54,19 +56,35 @@ STABLE
 SECURITY INVOKER
 SET search_path = public, pg_temp
 AS $$
-  SELECT d.entry_date, d.mood, char_length(d.content), left(d.content, 180)
+  SELECT
+    d.entry_date,
+    d.mood,
+    char_length(d.content),
+    CASE
+      WHEN char_length(btrim(d.content)) = 0 THEN 0
+      ELSE cardinality(regexp_split_to_array(btrim(d.content), E'\\s+'))
+    END,
+    left(d.content, 180)
   FROM public.diary_entries AS d
   WHERE d.user_id = auth.uid()
     AND d.entry_date BETWEEN p_range_start AND p_range_end
-    AND char_length(btrim(d.content)) > 0
+    AND (
+      char_length(btrim(d.content)) > 0
+      OR d.mood IS NOT NULL
+    )
   ORDER BY d.entry_date DESC;
 $$;
 
-CREATE OR REPLACE FUNCTION public.diary_search_entries(p_pattern text)
+DROP FUNCTION IF EXISTS public.diary_search_entries(text);
+CREATE FUNCTION public.diary_search_entries(
+  p_pattern text,
+  p_query text
+)
 RETURNS TABLE (
   entry_date date,
   mood smallint,
   content_length integer,
+  word_count integer,
   excerpt text
 )
 LANGUAGE sql
@@ -74,7 +92,19 @@ STABLE
 SECURITY INVOKER
 SET search_path = public, pg_temp
 AS $$
-  SELECT d.entry_date, d.mood, char_length(d.content), left(d.content, 240)
+  SELECT
+    d.entry_date,
+    d.mood,
+    char_length(d.content),
+    CASE
+      WHEN char_length(btrim(d.content)) = 0 THEN 0
+      ELSE cardinality(regexp_split_to_array(btrim(d.content), E'\\s+'))
+    END,
+    substring(
+      d.content
+      FROM greatest(1, position(lower(p_query) IN lower(d.content)) - 80)
+      FOR 240
+    )
   FROM public.diary_entries AS d
   WHERE d.user_id = auth.uid()
     AND char_length(btrim(d.content)) > 0
@@ -84,9 +114,9 @@ AS $$
 $$;
 
 REVOKE ALL ON FUNCTION public.diary_entry_meta(date, date) FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.diary_search_entries(text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.diary_search_entries(text, text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.diary_entry_meta(date, date) TO authenticated;
-GRANT EXECUTE ON FUNCTION public.diary_search_entries(text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.diary_search_entries(text, text) TO authenticated;
 
 DO $$
 BEGIN

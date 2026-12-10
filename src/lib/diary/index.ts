@@ -4,6 +4,7 @@ export type DiaryEntryMeta = {
   entry_date: string;
   mood: number | null;
   content_length: number;
+  word_count: number;
   excerpt: string;
 };
 

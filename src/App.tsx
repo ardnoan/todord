@@ -24,6 +24,7 @@ import {
   Layers,
   LockKeyhole,
   LogOut,
+  NotebookPen,
   Plus,
   Search,
   ShieldCheck,
@@ -76,6 +77,11 @@ const AdminParametersView = lazy(() =>
 const HabitView = lazy(() =>
   import("./components/habits/HabitView").then((m) => ({
     default: m.HabitView,
+  }))
+);
+const DiaryView = lazy(() =>
+  import("./components/diary/DiaryView").then((m) => ({
+    default: m.DiaryView,
   }))
 );
 
@@ -945,13 +951,14 @@ function App() {
 
   // Workspace Switcher & Admin Parameter Values
   const [activeWorkspace, setActiveWorkspace] = useState<
-    "tasks" | "finance" | "habits" | "projects" | "admin"
+    "tasks" | "finance" | "habits" | "diary" | "projects" | "admin"
   >(() => {
     try {
       const saved = localStorage.getItem("ruang.activeWorkspace.v1");
       if (
         saved === "finance" ||
         saved === "habits" ||
+        saved === "diary" ||
         saved === "projects" ||
         saved === "admin" ||
         saved === "tasks"
@@ -1373,6 +1380,14 @@ function App() {
               )}
               <button
                 type="button"
+                className={`workspace-switch-btn ${activeWorkspace === "diary" ? "active" : ""}`}
+                onClick={() => setActiveWorkspace("diary")}
+              >
+                <NotebookPen size={14} />
+                <span>Diary</span>
+              </button>
+              <button
+                type="button"
                 className={`workspace-switch-btn ${activeWorkspace === "projects" ? "active" : ""}`}
                 onClick={() => setActiveWorkspace("projects")}
               >
@@ -1651,23 +1666,29 @@ function App() {
                 </div>
               )}
             </section>
-          ) : activeWorkspace === "habits" &&
-            parameters.enableHabitModule ? (
+          ) : activeWorkspace === "habits" && parameters.enableHabitModule ? (
             <ErrorBoundary title="Gagal memuat modul Kebiasaan">
               <Suspense
                 fallback={
                   <WorkspaceSkeleton label="Memuat modul Kebiasaan..." />
                 }
               >
-                <HabitView
-                  userName={greetingName}
-                  habitData={habitData}
-                />
+                <HabitView userName={greetingName} habitData={habitData} />
+              </Suspense>
+            </ErrorBoundary>
+          ) : activeWorkspace === "diary" ? (
+            <ErrorBoundary title="Gagal memuat modul Diary">
+              <Suspense
+                fallback={<WorkspaceSkeleton label="Memuat Diary..." />}
+              >
+                <DiaryView userId={user.id} />
               </Suspense>
             </ErrorBoundary>
           ) : activeWorkspace === "projects" ? (
             <ErrorBoundary title="Gagal memuat modul Proyek">
-              <Suspense fallback={<WorkspaceSkeleton label="Memuat proyek..." />}>
+              <Suspense
+                fallback={<WorkspaceSkeleton label="Memuat proyek..." />}
+              >
                 <ProjectsView
                   projects={projectData.projects}
                   tasks={tasks}
@@ -1768,15 +1789,19 @@ function App() {
               ? "Catat Transaksi"
               : activeWorkspace === "habits"
                 ? "Catat Kebiasaan"
+                : activeWorkspace === "diary"
+                  ? "Fokus ke editor Diary"
                   : activeWorkspace === "projects"
                     ? "Tambah Proyek"
-              : "Tambah Tugas Baru"
+                    : "Tambah Tugas Baru"
           }
           onClick={() => {
             if (activeWorkspace === "finance") {
               window.dispatchEvent(new CustomEvent("ruang:finance-new-tx"));
             } else if (activeWorkspace === "habits") {
               window.dispatchEvent(new CustomEvent("ruang:habit-new"));
+            } else if (activeWorkspace === "diary") {
+              window.dispatchEvent(new CustomEvent("ruang:diary-focus"));
             } else if (activeWorkspace === "projects") {
               window.dispatchEvent(new CustomEvent("ruang:project-new"));
             } else {

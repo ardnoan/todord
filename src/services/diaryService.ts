@@ -9,8 +9,7 @@ type SaveResult =
   | { saved: false; serverEntry: DiaryEntry | null };
 
 type DeleteResult =
-  | { deleted: true }
-  | { deleted: false; serverEntry: DiaryEntry | null };
+  { deleted: true } | { deleted: false; serverEntry: DiaryEntry | null };
 
 function requireSupabase() {
   if (!supabase) throw new Error("Supabase belum dikonfigurasi.");
@@ -78,10 +77,10 @@ export async function searchEntries(
   const trimmed = query.trim();
   if (!trimmed) return [];
   const pattern = `%${escapeLikePattern(trimmed)}%`;
-  const { data, error } = await requireSupabase().rpc(
-    "diary_search_entries",
-    { p_pattern: pattern }
-  );
+  const { data, error } = await requireSupabase().rpc("diary_search_entries", {
+    p_pattern: pattern,
+    p_query: trimmed,
+  });
   if (error) throw formatDiaryError(error, "Gagal mencari entri Diary");
   return data ?? [];
 }
@@ -151,7 +150,5 @@ export async function deleteEntry(
   if (error) throw formatDiaryError(error, "Gagal menghapus entri Diary");
   if (data) return { deleted: true };
   const serverEntry = await getEntry(userId, date);
-  return serverEntry
-    ? { deleted: false, serverEntry }
-    : { deleted: true };
+  return serverEntry ? { deleted: false, serverEntry } : { deleted: true };
 }

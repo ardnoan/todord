@@ -1,10 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getLocalDateString } from "../lib/date";
 import { supabase } from "../supabase";
-import {
-  hasContent,
-  type DiaryEntryMeta,
-} from "../lib/diary";
+import { hasContent, type DiaryEntryMeta } from "../lib/diary";
 import type { DiaryEntry } from "../types";
 import {
   deleteEntry as deleteDiaryEntry,
@@ -263,10 +260,7 @@ export function useDiary(userId?: string) {
       if (localDraft && !entryMatchesDraft(loadedEntry, localDraft)) {
         draftBaseUpdatedAtRef.current = localDraft.baseUpdatedAt;
         setRecoveryDraft(localDraft);
-        if (
-          localDraft.baseUpdatedAt !==
-          (loadedEntry?.updated_at ?? null)
-        ) {
+        if (localDraft.baseUpdatedAt !== (loadedEntry?.updated_at ?? null)) {
           setConflict(loadedEntry);
         }
         if (loadError) {
@@ -350,9 +344,16 @@ export function useDiary(userId?: string) {
         },
         (payload) => {
           const row = (payload.new ?? payload.old) as Partial<DiaryEntry>;
-          if (row.entry_date !== activeDateRef.current) return;
-          void getEntry(userId, activeDateRef.current)
+          const changedDate = row.entry_date;
+          if (!changedDate || changedDate !== activeDateRef.current) return;
+          void getEntry(userId, changedDate)
             .then((serverEntry) => {
+              if (
+                activeDateRef.current !== changedDate ||
+                userIdRef.current !== userId
+              ) {
+                return;
+              }
               const baseEntry = baseEntryRef.current;
               if (serverEntry?.updated_at === baseEntry?.updated_at) return;
               const draft: DiaryDraft = {
@@ -362,8 +363,7 @@ export function useDiary(userId?: string) {
               };
               if (entryMatchesDraft(serverEntry, draft)) {
                 baseEntryRef.current = serverEntry;
-                draftBaseUpdatedAtRef.current =
-                  serverEntry?.updated_at ?? null;
+                draftBaseUpdatedAtRef.current = serverEntry?.updated_at ?? null;
                 setEntry(serverEntry);
                 removeDraft(activeDateRef.current);
                 setConflict(undefined);
@@ -381,8 +381,7 @@ export function useDiary(userId?: string) {
                 return;
               }
               baseEntryRef.current = serverEntry;
-              draftBaseUpdatedAtRef.current =
-                serverEntry?.updated_at ?? null;
+              draftBaseUpdatedAtRef.current = serverEntry?.updated_at ?? null;
               setEntry(serverEntry);
               setContent(serverEntry?.content ?? "");
               setMood(serverEntry?.mood ?? null);

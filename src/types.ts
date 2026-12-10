@@ -630,17 +630,20 @@ export type Database = {
           entry_date: string;
           mood: number | null;
           content_length: number;
+          word_count: number;
           excerpt: string;
         }>;
       };
       diary_search_entries: {
         Args: {
           p_pattern: string;
+          p_query: string;
         };
         Returns: Array<{
           entry_date: string;
           mood: number | null;
           content_length: number;
+          word_count: number;
           excerpt: string;
         }>;
       };
