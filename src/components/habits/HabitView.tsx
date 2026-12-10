@@ -3,6 +3,7 @@ import {
   Archive,
   Check,
   ChevronDown,
+  ChevronRight,
   Clock3,
   Flame,
   Pencil,
@@ -323,7 +324,7 @@ export function HabitView({ userName, habitData }: HabitViewProps) {
           onClick={() => setHabitDialog(null)}
         >
           <Plus size={17} />
-          <span>Tambah kebiasaan</span>
+          <span>Tambah</span>
         </button>
       </header>
 
@@ -520,6 +521,7 @@ function HabitCard({
   onQuickLog: (date: string) => void;
   onToggleCheck: (date: string) => Promise<void>;
 }) {
+  const [expanded, setExpanded] = useState(false);
   const todayLog = logs.get(logKey(habit.id, today));
   const todayStatus = getHabitDayStatus(habit, todayLog, today, today);
   const stats = getHabitStats(
@@ -536,84 +538,139 @@ function HabitCard({
   );
   const targetDescription =
     habit.kind === "count"
-      ? `Target ${habit.target_value} · minimum streak ${habit.min_value ?? habit.target_value}`
+      ? `Target ${habit.target_value} · minimum ${habit.min_value ?? habit.target_value}`
       : habit.kind === "time_of_day"
         ? `Sebelum ${habit.target_time?.slice(0, 5)}`
         : "Cukup tandai selesai";
+  const actionComplete =
+    todayStatus === "complete" || todayStatus === "minimum";
+  const progressLabel =
+    habit.kind === "count"
+      ? `${todayLog?.value ?? 0}/${habit.target_value ?? 0}`
+      : `≤ ${habit.target_time?.slice(0, 5) ?? "—"}`;
+  const disabledToday =
+    showArchived || todayStatus === "off" || todayStatus === "before_start";
 
   return (
-    <article className="habit-card">
+    <article className={`habit-card${expanded ? " is-expanded" : ""}`}>
       <div className="habit-card-header">
-        <div className="habit-card-title">
-          <h3>{habit.name}</h3>
-          {habit.description && <p>{habit.description}</p>}
-          <span className="habit-target">
-            {habit.kind === "time_of_day" ? (
-              <Clock3 size={13} />
-            ) : (
-              <Target size={13} />
-            )}
-            {targetDescription}
-          </span>
-        </div>
-        <div className="habit-card-actions">
-          <button
-            type="button"
-            className="habit-icon-button"
-            onClick={onEdit}
-            aria-label={`Edit ${habit.name}`}
-          >
-            <Pencil size={15} />
-          </button>
-          <button
-            type="button"
-            className="habit-icon-button"
-            onClick={onArchive}
-            aria-label={`${showArchived ? "Pulihkan" : "Arsipkan"} ${habit.name}`}
-          >
-            {showArchived ? <RotateCcw size={15} /> : <Archive size={15} />}
-          </button>
-        </div>
-      </div>
-
-      <div className="habit-today-row">
-        <span className={`habit-status habit-status-${todayStatus}`}>
-          {todayStatus === "complete" && <Check size={13} />}
-          {getStatusLabel(todayStatus)}
-        </span>
-        {!showArchived &&
-          todayStatus !== "off" &&
-          todayStatus !== "before_start" &&
-          (habit.kind === "check" ? (
+        {!showArchived && (
+          habit.kind === "check" || actionComplete ? (
             <button
               type="button"
-              className={`habit-check-button${todayStatus === "complete" ? " is-checked" : ""}`}
-              onClick={() => void onToggleCheck(today)}
+              className={`habit-compact-action${actionComplete ? " is-complete" : ""}`}
+              onClick={() =>
+                habit.kind === "check"
+                  ? void onToggleCheck(today)
+                  : onQuickLog(today)
+              }
+              disabled={disabledToday}
+              aria-label={
+                habit.kind === "check"
+                  ? `${actionComplete ? "Batalkan" : "Tandai"} ${habit.name} hari ini`
+                  : `${actionComplete ? "Ubah catatan" : "Catat"} ${habit.name} hari ini`
+              }
+              title={getStatusLabel(todayStatus)}
             >
-              <span className="habit-check-mark">
-                {todayStatus === "complete" && <Check size={14} />}
-              </span>
-              {todayStatus === "complete"
-                ? "Selesai hari ini"
-                : "Tandai selesai"}
+              <Check size={15} />
             </button>
           ) : (
             <button
               type="button"
-              className="habit-quiet-button"
+              className="habit-compact-progress"
               onClick={() => onQuickLog(today)}
+              disabled={disabledToday}
+              aria-label={`Catat ${habit.name}: ${progressLabel}`}
+              title={getStatusLabel(todayStatus)}
             >
-              {todayLog ? "Ubah catatan" : "Catat hari ini"}
+              {progressLabel}
             </button>
-          ))}
+          )
+        )}
+        {showArchived && (
+          <button
+            type="button"
+            className="habit-compact-restore"
+            onClick={onArchive}
+            aria-label={`Pulihkan ${habit.name}`}
+          >
+            <RotateCcw size={14} />
+            Pulihkan
+          </button>
+        )}
+        <button
+          type="button"
+          className="habit-card-title"
+          aria-expanded={expanded}
+          aria-controls={`habit-details-${habit.id}`}
+          onClick={() => setExpanded((value) => !value)}
+        >
+          <span className="habit-card-name" title={habit.name}>
+            {habit.name}
+          </span>
+          <span className="habit-target" title={targetDescription}>
+            {habit.kind === "time_of_day" ? (
+              <Clock3 size={12} />
+            ) : (
+              <Target size={12} />
+            )}
+            {targetDescription}
+          </span>
+        </button>
+        {stats.currentStreak > 0 && (
+          <span
+            className="habit-streak-chip"
+            aria-label={`${stats.currentStreak} hari streak`}
+          >
+            <Flame size={13} /> {stats.currentStreak}
+          </span>
+        )}
+        <button
+          type="button"
+          className="habit-expand-button"
+          aria-expanded={expanded}
+          aria-controls={`habit-details-${habit.id}`}
+          aria-label={`${expanded ? "Tutup" : "Buka"} detail ${habit.name}`}
+          onClick={() => setExpanded((value) => !value)}
+        >
+          {expanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+        </button>
       </div>
 
-      <details className="habit-insights">
-        <summary>
-          <span>Statistik & riwayat</span>
-          <ChevronDown size={15} />
-        </summary>
-        <div className="habit-insights-content">
+      {expanded && (
+        <div className="habit-details" id={`habit-details-${habit.id}`}>
+          {habit.description && (
+            <p className="habit-card-description">{habit.description}</p>
+          )}
+          <div className="habit-expanded-actions">
+            <button
+              type="button"
+              className="habit-quiet-button"
+              onClick={onEdit}
+              aria-label={`Edit ${habit.name}`}
+            >
+              <Pencil size={14} /> Edit
+            </button>
+            {showArchived ? (
+              <button
+                type="button"
+                className="habit-quiet-button"
+                onClick={onArchive}
+                aria-label={`Pulihkan ${habit.name}`}
+              >
+                <RotateCcw size={14} /> Pulihkan
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="habit-quiet-button"
+                onClick={onArchive}
+                aria-label={`Arsipkan ${habit.name}`}
+              >
+                <Archive size={14} /> Arsipkan
+              </button>
+            )}
+          </div>
           <div className="habit-stats">
             <div className="habit-stat">
               <Flame size={15} />
@@ -720,7 +777,7 @@ function HabitCard({
             </div>
           </details>
         </div>
-      </details>
+      )}
     </article>
   );
 }

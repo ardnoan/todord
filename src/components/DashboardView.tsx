@@ -1092,43 +1092,26 @@ export function DashboardView({
 
       {habitsEnabled && (
         <section className="dashboard-panel-card habit-summary-card">
-          <div className="panel-card-heading">
+          <div className="habit-summary-compact">
             <span className="panel-badge">
               <Activity size={15} />
             </span>
-            <div className="panel-card-heading-content">
-              <h3>Kebiasaan hari ini</h3>
-              <p>Progres rutinitas dan konsistensi yang sedang berjalan</p>
-            </div>
+            <strong>
+              {habitsLoading && habitSummary.activeCount === 0
+                ? "Memuat kebiasaan..."
+                : `${habitSummary.completedToday}/${habitSummary.scheduledCount} hari ini`}
+            </strong>
+            <span className="habit-summary-streak">
+              <Flame size={13} /> {habitSummary.currentStreak}
+            </span>
+            <button
+              type="button"
+              className="button-quiet habit-summary-link"
+              onClick={onOpenHabits}
+            >
+              Buka <ArrowRight size={14} />
+            </button>
           </div>
-          {habitsLoading && habitSummary.activeCount === 0 ? (
-            <p className="habit-summary-empty">Memuat kebiasaan...</p>
-          ) : habitSummary.activeCount === 0 ? (
-            <p className="habit-summary-empty">
-              Belum ada kebiasaan aktif. Buat kebiasaan pertamamu di ruang
-              Kebiasaan.
-            </p>
-          ) : (
-            <div className="habit-summary-stats">
-              <div>
-                <strong>
-                  {habitSummary.completedToday}/{habitSummary.scheduledCount}
-                </strong>
-                <span>terpenuhi hari ini</span>
-              </div>
-              <div>
-                <strong>{habitSummary.currentStreak}</strong>
-                <span>hari streak terpanjang saat ini</span>
-              </div>
-            </div>
-          )}
-          <button
-            type="button"
-            className="button-quiet habit-summary-link"
-            onClick={onOpenHabits}
-          >
-            Buka Kebiasaan <ArrowRight size={14} />
-          </button>
         </section>
       )}
 

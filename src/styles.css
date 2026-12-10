@@ -5559,36 +5559,37 @@ select:focus-visible {
   margin-top: clamp(14px, 1.6vw, 24px);
 }
 
-.habit-summary-empty {
-  margin: 0;
-  color: var(--text-muted);
-  font-size: 13px;
-}
-
-.habit-summary-stats {
+.habit-summary-compact {
   display: flex;
-  flex-wrap: wrap;
-  gap: 14px 28px;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
 }
 
-.habit-summary-stats > div {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.habit-summary-stats strong {
+.habit-summary-compact > strong {
+  overflow: hidden;
   color: var(--text-primary);
-  font: 800 20px "Manrope", sans-serif;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.habit-summary-stats span {
+.habit-summary-streak {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 .habit-summary-link {
-  align-self: flex-start;
+  flex: 0 0 auto;
+  min-height: 32px;
+  margin-left: auto;
+  padding: 6px 9px;
+  font-size: 11px;
 }
 
 .projects-page {
@@ -7298,7 +7299,6 @@ select:focus-visible {
 .habit-hero,
 .habit-section-heading,
 .habit-card-header,
-.habit-today-row,
 .habit-subheading,
 .habit-modal-header,
 .habit-modal-actions {
@@ -7324,7 +7324,7 @@ select:focus-visible {
 }
 
 .habit-hero {
-  padding: 22px 24px;
+  padding: 12px 16px;
 }
 
 .habit-hero h1,
@@ -7338,7 +7338,7 @@ select:focus-visible {
 }
 
 .habit-hero h1 {
-  font-size: 24px;
+  font-size: 20px;
 }
 
 .habit-hero p,
@@ -7363,7 +7363,6 @@ select:focus-visible {
 .habit-primary-button,
 .habit-quiet-button,
 .habit-icon-button,
-.habit-check-button,
 .habit-days-picker button {
   display: inline-flex;
   align-items: center;
@@ -7401,7 +7400,9 @@ select:focus-visible {
 
 .habit-primary-button:disabled,
 .habit-quiet-button:disabled,
-.habit-icon-button:disabled {
+.habit-icon-button:disabled,
+.habit-compact-action:disabled,
+.habit-compact-progress:disabled {
   cursor: not-allowed;
   opacity: 0.55;
 }
@@ -7441,13 +7442,13 @@ select:focus-visible {
 .habit-empty-state,
 .habit-template-grid {
   display: grid;
-  gap: 14px;
+  gap: 8px;
 }
 
 .habit-focus {
   display: grid;
   gap: 10px;
-  padding: 14px 16px;
+  padding: 10px 12px;
   border: 1px solid var(--border-color);
   border-radius: 12px;
   background: var(--surface-bg);
@@ -7571,97 +7572,191 @@ select:focus-visible {
 
 .habit-card {
   min-width: 0;
-  padding: 18px;
+  padding: 7px 10px;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--text-primary) 8%, transparent);
 }
 
 .habit-card-header {
-  align-items: flex-start;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto 28px;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
 }
 
 .habit-card-title {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   min-width: 0;
+  min-height: 40px;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
 }
 
-.habit-card-title h3 {
-  font-size: 16px;
-  overflow-wrap: anywhere;
+.habit-card-name,
+.habit-target {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.habit-card-name {
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 17px;
 }
 
 .habit-target {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  margin-top: 9px;
+  gap: 4px;
+  margin-top: 1px;
   color: var(--text-muted);
   font-size: 11px;
+  line-height: 14px;
 }
 
-.habit-card-actions {
+.habit-target svg {
+  flex: 0 0 auto;
+}
+
+.habit-compact-action,
+.habit-compact-progress,
+.habit-compact-restore,
+.habit-expand-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.habit-compact-action::before {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--border-color);
+  border-radius: 50%;
+  content: "";
+}
+
+.habit-compact-action {
+  position: relative;
+}
+
+.habit-compact-action.is-complete {
+  color: var(--brand-dark);
+}
+
+.habit-compact-action.is-complete::before {
+  border-color: var(--brand-primary);
+  background: var(--brand-pale);
+}
+
+.habit-compact-action svg {
+  z-index: 1;
+}
+
+.habit-compact-action:not(.is-complete) svg {
+  opacity: 0;
+}
+
+.habit-compact-progress {
+  min-width: 40px;
+  min-height: 28px;
+  padding: 0 7px;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  color: var(--text-secondary);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.habit-compact-restore {
+  gap: 4px;
+  padding: 0 5px;
+  color: var(--brand-primary);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.habit-expand-button {
+  min-width: 28px;
+  border-radius: 8px;
+  color: var(--text-muted);
+}
+
+.habit-expand-button:hover,
+.habit-card-title:hover {
+  color: var(--brand-primary);
+}
+
+.habit-streak-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 6px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  color: var(--brand-primary);
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.habit-card-description {
+  margin: 0 0 8px;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.habit-expanded-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
-  flex-shrink: 0;
+}
+
+.habit-expanded-actions .habit-quiet-button {
+  min-height: 32px;
+  padding: 6px 9px;
+}
+
+.habit-details {
+  margin-top: 8px;
+  padding-top: 9px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.habit-details .habit-stats {
+  margin-top: 10px;
+}
+
+.habit-details .habit-history {
+  margin-top: 12px;
 }
 
 .habit-icon-button {
   width: 36px;
   padding: 0;
-}
-
-.habit-today-row {
-  justify-content: flex-start;
-  flex-wrap: wrap;
-  margin-top: 16px;
-}
-
-.habit-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  min-height: 28px;
-  padding: 5px 9px;
-  border: 1px solid var(--border-color);
-  border-radius: 999px;
-  background: var(--surface-subtle);
-  color: var(--text-secondary);
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.habit-status-complete,
-.habit-status-minimum {
-  border-color: color-mix(
-    in srgb,
-    var(--brand-primary) 40%,
-    var(--border-color)
-  );
-  background: var(--brand-pale);
-  color: var(--brand-dark);
-}
-
-.habit-check-button {
-  justify-content: flex-start;
-}
-
-.habit-check-button.is-checked {
-  border-color: var(--brand-primary);
-  background: var(--brand-pale);
-  color: var(--brand-dark);
-}
-
-.habit-check-mark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 19px;
-  height: 19px;
-  border: 1px solid var(--border-color);
-  border-radius: 6px;
-}
-
-.habit-check-button.is-checked .habit-check-mark {
-  border-color: var(--brand-primary);
-  background: var(--brand-primary);
-  color: var(--surface-bg);
 }
 
 .habit-stats {
@@ -7803,37 +7898,6 @@ select:focus-visible {
 
 .habit-heatmap-details[open] summary svg {
   transform: rotate(180deg);
-}
-
-.habit-insights {
-  margin-top: 12px;
-  padding-top: 10px;
-  border-top: 1px solid var(--border-subtle);
-}
-
-.habit-insights > summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: 32px;
-  color: var(--text-secondary);
-  font-size: 11px;
-  font-weight: 700;
-  cursor: pointer;
-  list-style: none;
-}
-
-.habit-insights > summary::-webkit-details-marker {
-  display: none;
-}
-
-.habit-insights[open] > summary svg {
-  transform: rotate(180deg);
-}
-
-.habit-insights-content {
-  padding-top: 2px;
 }
 
 .habit-heatmap-scroll {
@@ -7992,6 +8056,11 @@ select:focus-visible {
 .habit-primary-button:focus-visible,
 .habit-quiet-button:focus-visible,
 .habit-icon-button:focus-visible,
+.habit-card-title:focus-visible,
+.habit-compact-action:focus-visible,
+.habit-compact-progress:focus-visible,
+.habit-compact-restore:focus-visible,
+.habit-expand-button:focus-visible,
 .habit-day-button:focus-visible {
   outline: 2px solid var(--brand-primary);
   outline-offset: 2px;
@@ -8057,15 +8126,19 @@ select:focus-visible {
   }
 
   .habit-hero {
-    padding: 17px;
+    padding: 12px 16px;
   }
 
   .habit-hero h1 {
-    font-size: 21px;
+    font-size: 20px;
+  }
+
+  .habit-hero p {
+    display: none;
   }
 
   .habit-card {
-    padding: 14px;
+    padding: 7px 10px;
   }
 
   .habit-list-focus {
@@ -8107,19 +8180,32 @@ select:focus-visible {
 @media (max-width: 380px) {
   .habit-hero,
   .habit-section-heading {
-    align-items: stretch;
+    align-items: center;
   }
 
   .habit-hero {
-    flex-direction: column;
+    flex-direction: row;
   }
 
   .habit-hero .habit-primary-button {
-    width: 100%;
+    min-height: 32px;
+    padding: 6px 9px;
+    font-size: 11px;
   }
 
   .habit-card {
-    padding: 12px;
+    padding: 7px 8px;
+  }
+
+  .habit-card-header {
+    grid-template-columns: 40px minmax(0, 1fr) auto 24px;
+    gap: 5px;
+  }
+
+  .habit-streak-chip {
+    gap: 2px;
+    padding: 3px 4px;
+    font-size: 9px;
   }
 
   .habit-stats {
