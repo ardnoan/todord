@@ -69,6 +69,16 @@ export type Json =
   | { [key: string]: Json | undefined }
   | Json[];
 
+export type DiaryEntry = {
+  id: string;
+  user_id: string;
+  entry_date: string;
+  content: string;
+  mood: number | null;
+  created_at: string;
+  updated_at: string;
+};
+
 export type Database = {
   public: {
     Tables: {
@@ -463,6 +473,28 @@ export type Database = {
         };
         Relationships: [];
       };
+      diary_entries: {
+        Row: DiaryEntry;
+        Insert: {
+          id?: string;
+          user_id?: string;
+          entry_date: string;
+          content?: string;
+          mood?: number | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          entry_date?: string;
+          content?: string;
+          mood?: number | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       user_preferences: {
         Row: {
           user_id: string;
@@ -587,6 +619,29 @@ export type Database = {
         Returns: Array<{
           category_id: string;
           spent_amount: number;
+        }>;
+      };
+      diary_entry_meta: {
+        Args: {
+          p_range_start: string;
+          p_range_end: string;
+        };
+        Returns: Array<{
+          entry_date: string;
+          mood: number | null;
+          content_length: number;
+          excerpt: string;
+        }>;
+      };
+      diary_search_entries: {
+        Args: {
+          p_pattern: string;
+        };
+        Returns: Array<{
+          entry_date: string;
+          mood: number | null;
+          content_length: number;
+          excerpt: string;
         }>;
       };
     };
