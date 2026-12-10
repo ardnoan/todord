@@ -26,6 +26,7 @@ import {
   GraduationCap,
   Filter,
   AlertTriangle,
+  NotebookPen,
 } from "lucide-react";
 import type { LayoutMode, StickyNote as StickyNoteType, Task } from "../types";
 import { getLocalDateString } from "../lib/date";
@@ -71,6 +72,10 @@ interface DashboardViewProps {
   habitsLoading: boolean;
   habitsEnabled: boolean;
   onOpenHabits: () => void;
+  diaryDates: string[];
+  diaryTodayHasContent: boolean;
+  diaryEnabled: boolean;
+  onOpenDiary: () => void;
 }
 
 const CATEGORY_COLOR_CYCLE = ["blue", "purple", "amber"] as const;
@@ -120,6 +125,10 @@ export function DashboardView({
   habitsLoading,
   habitsEnabled,
   onOpenHabits,
+  diaryDates,
+  diaryTodayHasContent,
+  diaryEnabled,
+  onOpenDiary,
 }: DashboardViewProps) {
   const projectFilteredTasks = useMemo(
     () =>
@@ -146,15 +155,15 @@ export function DashboardView({
   const currentTotalTasks =
     categoryFilter === "all"
       ? totalTasks
-      : projectFilteredTasks.filter((t) => t.category === categoryFilter).length;
+      : projectFilteredTasks.filter((t) => t.category === categoryFilter)
+          .length;
 
   const currentCompletedTasks =
     categoryFilter === "all"
       ? completedTasks
       : projectFilteredTasks.filter(
           (t) => t.completed && t.category === categoryFilter
-        )
-          .length;
+        ).length;
 
   const currentActiveTasks =
     categoryFilter === "all"
@@ -211,8 +220,7 @@ export function DashboardView({
         ).length,
         completed: projectFilteredTasks.filter(
           (t) => t.category === catName && t.completed
-        )
-          .length,
+        ).length,
         total: projectFilteredTasks.filter((t) => t.category === catName)
           .length,
       };
@@ -303,6 +311,7 @@ export function DashboardView({
       tasks: projectFilteredTasks,
       habitLogs,
       habits,
+      diaryDates,
       mode: activityMode,
     });
 
@@ -312,6 +321,7 @@ export function DashboardView({
       count: number;
       tasks: number;
       habits: number;
+      diary: number;
       title: string;
       isToday: boolean;
       col: number;
@@ -322,8 +332,8 @@ export function DashboardView({
       const d = new Date(startDate);
       d.setDate(d.getDate() + i);
       const dk = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-      const counts = activityMap[dk] ?? { tasks: 0, habits: 0 };
-      const count = counts.tasks + counts.habits;
+      const counts = activityMap[dk] ?? { tasks: 0, habits: 0, diary: 0 };
+      const count = counts.tasks + counts.habits + counts.diary;
       const col = Math.floor(i / 7);
       const row = i % 7;
       cells.push({
@@ -331,7 +341,8 @@ export function DashboardView({
         count,
         tasks: counts.tasks,
         habits: counts.habits,
-        title: `${d.toLocaleDateString("id-ID", { day: "numeric", month: "short" })}: ${counts.tasks} tugas, ${counts.habits} kebiasaan`,
+        diary: counts.diary,
+        title: `${d.toLocaleDateString("id-ID", { day: "numeric", month: "short" })}: ${counts.tasks} tugas, ${counts.habits} kebiasaan, ${counts.diary} catatan`,
         isToday: dk === todayStr,
         col,
         row,
@@ -359,6 +370,7 @@ export function DashboardView({
     projectFilteredTasks,
     habitLogs,
     habits,
+    diaryDates,
     activityMode,
     todayStr,
     isMobile,
@@ -1006,12 +1018,17 @@ export function DashboardView({
               </div>
             </div>
 
-            <div className="heatmap-mode-toggle" role="group" aria-label="Filter aktivitas">
+            <div
+              className="heatmap-mode-toggle"
+              role="group"
+              aria-label="Filter aktivitas"
+            >
               {(
                 [
                   ["all", "Semua"],
                   ["tasks", "Tugas"],
                   ["habits", "Kebiasaan"],
+                  ["diary", "Catatan"],
                 ] as const
               ).map(([mode, label]) => (
                 <button
@@ -1090,27 +1107,55 @@ export function DashboardView({
         </section>
       </div>
 
-      {habitsEnabled && (
-        <section className="dashboard-panel-card habit-summary-card">
-          <div className="habit-summary-compact">
+      {(habitsEnabled || diaryEnabled) && (
+        <section className="dashboard-panel-card today-summary-card">
+          <div
+            className="today-summary-compact"
+            aria-label="Ringkasan hari ini"
+          >
             <span className="panel-badge">
               <Activity size={15} />
             </span>
-            <strong>
-              {habitsLoading && habitSummary.activeCount === 0
-                ? "Memuat kebiasaan..."
-                : `${habitSummary.completedToday}/${habitSummary.scheduledCount} hari ini`}
-            </strong>
-            <span className="habit-summary-streak">
-              <Flame size={13} /> {habitSummary.currentStreak}
-            </span>
-            <button
-              type="button"
-              className="button-quiet habit-summary-link"
-              onClick={onOpenHabits}
-            >
-              Buka <ArrowRight size={14} />
-            </button>
+            <strong className="today-summary-title">Hari ini</strong>
+            {habitsEnabled && (
+              <>
+                <span
+                  className="today-summary-value"
+                  title="Kebiasaan selesai hari ini"
+                >
+                  {habitsLoading && habitSummary.activeCount === 0
+                    ? "…"
+                    : `${habitSummary.completedToday}/${habitSummary.scheduledCount}`}
+                </span>
+                <span className="today-summary-streak" title="Streak kebiasaan">
+                  <Flame size={12} /> {habitSummary.currentStreak}
+                </span>
+                <button
+                  type="button"
+                  className="today-summary-link"
+                  onClick={onOpenHabits}
+                >
+                  Buka
+                  <span className="sr-only"> Kebiasaan</span>
+                </button>
+              </>
+            )}
+            {diaryEnabled && (
+              <>
+                <span className="today-summary-diary">
+                  <NotebookPen size={13} />
+                  {diaryTodayHasContent ? "Sudah menulis" : "Belum menulis"}
+                </span>
+                <button
+                  type="button"
+                  className="today-summary-link"
+                  onClick={onOpenDiary}
+                >
+                  Buka
+                  <span className="sr-only"> Diary</span>
+                </button>
+              </>
+            )}
           </div>
         </section>
       )}

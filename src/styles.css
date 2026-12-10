@@ -5555,41 +5555,87 @@ select:focus-visible {
   margin-top: 10px;
 }
 
-.habit-summary-card {
+.today-summary-card {
   margin-top: clamp(14px, 1.6vw, 24px);
 }
 
-.habit-summary-compact {
+.today-summary-compact {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 7px;
   min-width: 0;
-}
-
-.habit-summary-compact > strong {
-  overflow: hidden;
-  color: var(--text-primary);
-  font-size: 12px;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.habit-summary-streak {
+.today-summary-title {
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+.today-summary-value,
+.today-summary-streak,
+.today-summary-diary {
   display: inline-flex;
   align-items: center;
+  flex: 0 1 auto;
   gap: 3px;
-  color: var(--text-muted);
+  min-width: 0;
+  color: var(--text-primary);
   font-size: 10px;
   font-weight: 700;
-  white-space: nowrap;
 }
 
-.habit-summary-link {
+.today-summary-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.today-summary-streak {
+  color: var(--brand-primary);
+}
+
+.today-summary-diary {
+  color: var(--text-secondary);
+}
+
+.today-summary-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex: 0 0 auto;
-  min-height: 32px;
-  margin-left: auto;
-  padding: 6px 9px;
-  font-size: 11px;
+  min-height: 28px;
+  padding: 4px 7px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--surface-subtle);
+  color: var(--brand-primary);
+  font: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.today-summary-link:hover {
+  border-color: var(--brand-primary);
+}
+
+@media (max-width: 380px) {
+  .today-summary-compact {
+    gap: 4px;
+  }
+
+  .today-summary-title,
+  .today-summary-value,
+  .today-summary-streak,
+  .today-summary-diary,
+  .today-summary-link {
+    font-size: 9px;
+  }
+
+  .today-summary-link {
+    min-height: 26px;
+    padding: 3px 5px;
+  }
 }
 
 .projects-page {
@@ -7564,13 +7610,21 @@ select:focus-visible {
     border-top: 1px solid var(--border-color);
     background: var(--surface-bg);
     display: flex;
-    justify-content: space-around;
+    justify-content: flex-start;
     align-items: center;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    scroll-snap-type: x mandatory;
     box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.06);
   }
 
+  .workspace-switcher::-webkit-scrollbar {
+    display: none;
+  }
+
   .workspace-switch-btn {
-    flex: 1;
+    flex: 0 0 62px;
     flex-direction: column;
     justify-content: center;
     gap: 2px;
@@ -7578,6 +7632,7 @@ select:focus-visible {
     min-height: 44px;
     font-size: 11px;
     border-radius: 10px;
+    scroll-snap-align: center;
   }
 
   .content-scroll {
@@ -8192,9 +8247,12 @@ select:focus-visible {
 
 .habit-card {
   min-width: 0;
-  padding: 7px 10px;
+  padding: 10px 12px;
+  border: 0;
   border-radius: 12px;
-  box-shadow: 0 1px 3px color-mix(in srgb, var(--text-primary) 8%, transparent);
+  box-shadow:
+    inset 0 0 0 1px var(--border-color),
+    0 1px 3px color-mix(in srgb, var(--text-primary) 8%, transparent);
 }
 
 .habit-card-header {
@@ -8758,7 +8816,7 @@ select:focus-visible {
   }
 
   .habit-card {
-    padding: 7px 10px;
+    padding: 10px 12px;
   }
 
   .habit-list-focus {
@@ -8814,7 +8872,7 @@ select:focus-visible {
   }
 
   .habit-card {
-    padding: 7px 8px;
+    padding: 10px 12px;
   }
 
   .habit-card-header {

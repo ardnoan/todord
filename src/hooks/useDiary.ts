@@ -121,6 +121,25 @@ export function useDiary(userId?: string) {
     [activeDate, userId]
   );
 
+  const refreshActivityMeta = useCallback(async (ownerId: string) => {
+    try {
+      const meta = await listEntryMeta(
+        ownerId,
+        "1900-01-01",
+        getLocalDateString()
+      );
+      if (userIdRef.current === ownerId) setEntryMeta(meta);
+    } catch (caught) {
+      if (userIdRef.current === ownerId) {
+        setMetaError(
+          caught instanceof Error
+            ? caught.message
+            : "Gagal memuat kalender Diary."
+        );
+      }
+    }
+  }, []);
+
   const saveNow = useCallback((): Promise<void> => {
     if (!userId) return Promise.resolve();
     if (conflict !== undefined) return Promise.resolve();
@@ -162,6 +181,7 @@ export function useDiary(userId?: string) {
             draftBaseUpdatedAtRef.current = result.entry.updated_at;
             setEntry(result.entry);
             setConflict(undefined);
+            void refreshActivityMeta(userId);
             if (
               contentRef.current === draftContent &&
               moodRef.current === draftMood
@@ -199,7 +219,14 @@ export function useDiary(userId?: string) {
     });
     savePromiseRef.current = { key, promise: tracked };
     return tracked;
-  }, [activeDate, conflict, removeDraft, userId, writeDraft]);
+  }, [
+    activeDate,
+    conflict,
+    refreshActivityMeta,
+    removeDraft,
+    userId,
+    writeDraft,
+  ]);
 
   const refreshMeta = useCallback(
     async (rangeStart: string, rangeEnd: string) => {
@@ -210,7 +237,7 @@ export function useDiary(userId?: string) {
       setMetaError("");
       try {
         const meta = await listEntryMeta(userId, rangeStart, rangeEnd);
-        setEntryMeta(meta);
+        if (userIdRef.current === userId) setEntryMeta(meta);
         return meta;
       } catch (caught) {
         const message =
@@ -462,6 +489,7 @@ export function useDiary(userId?: string) {
       draftBaseUpdatedAtRef.current = result.entry.updated_at;
       setEntry(result.entry);
       setConflict(undefined);
+      void refreshActivityMeta(userId);
       setRecoveryDraft(null);
       removeDraft();
       setStatus("saved");
@@ -475,7 +503,14 @@ export function useDiary(userId?: string) {
           : "Gagal menyimpan entri Diary."
       );
     }
-  }, [activeDate, conflict, removeDraft, userId, writeDraft]);
+  }, [
+    activeDate,
+    conflict,
+    refreshActivityMeta,
+    removeDraft,
+    userId,
+    writeDraft,
+  ]);
 
   const removeEntry = useCallback(async () => {
     if (!userId) return;
@@ -502,6 +537,7 @@ export function useDiary(userId?: string) {
       removeDraft();
       setStatus("saved");
       setError("");
+      void refreshActivityMeta(userId);
     } catch (caught) {
       setStatus("error");
       setError(
@@ -510,7 +546,7 @@ export function useDiary(userId?: string) {
           : "Gagal menghapus entri Diary."
       );
     }
-  }, [activeDate, removeDraft, userId]);
+  }, [activeDate, refreshActivityMeta, removeDraft, userId]);
 
   const isLoadedForSelection =
     loadedIdentity === `${userId ?? ""}:${activeDate}`;

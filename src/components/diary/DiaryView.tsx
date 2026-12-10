@@ -15,12 +15,13 @@ import {
   getDiaryStreak,
   hasContent,
 } from "../../lib/diary";
-import { useDiary } from "../../hooks/useDiary";
+import type { useDiary } from "../../hooks/useDiary";
 import { useIsMobile } from "../../hooks/useIsMobile";
 import { getEntry } from "../../services/diaryService";
 
 type DiaryViewProps = {
   userId: string;
+  diaryData: ReturnType<typeof useDiary>;
 };
 
 const WEEKDAYS = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
@@ -78,10 +79,10 @@ function HighlightedExcerpt({
   );
 }
 
-export function DiaryView({ userId }: DiaryViewProps) {
+export function DiaryView({ userId, diaryData }: DiaryViewProps) {
   const isMobile = useIsMobile();
-  const diary = useDiary(userId);
-  const { refreshMeta, search } = diary;
+  const diary = diaryData;
+  const { search } = diary;
   const editorRef = useRef<HTMLTextAreaElement>(null);
   const [quickNote, setQuickNote] = useState("");
   const [mobilePane, setMobilePane] = useState<MobilePane>("today");
@@ -118,10 +119,6 @@ export function DiaryView({ userId }: DiaryViewProps) {
     () => new Set(diary.entryMeta.map((item) => item.entry_date)),
     [diary.entryMeta]
   );
-
-  useEffect(() => {
-    void refreshMeta("1900-01-01", today).catch(() => undefined);
-  }, [refreshMeta, today]);
 
   useEffect(() => {
     const textarea = editorRef.current;

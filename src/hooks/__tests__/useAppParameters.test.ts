@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { User } from "@supabase/supabase-js";
-import {
-  DEFAULT_APP_PARAMETERS,
-  isAdminUser,
-} from "../useAppParameters";
+import { DEFAULT_APP_PARAMETERS, isAdminUser } from "../useAppParameters";
 
 describe("default app parameters", () => {
   it("enables the habit workspace by default", () => {
     expect(DEFAULT_APP_PARAMETERS.enableHabitModule).toBe(true);
+  });
+
+  it("enables the Diary workspace by default", () => {
+    expect(DEFAULT_APP_PARAMETERS.enableDiaryModule).toBe(true);
   });
 });
 
